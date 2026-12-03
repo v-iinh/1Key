@@ -17,6 +17,45 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function show(which){['boot','signin','lock','vault'].forEach(id=>$(id).classList.toggle('hidden',id!==which));}
   function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);}
 
+  /* ---------- notifications ----------
+     Problems from Firebase, the browser console and icon links are collected here, newest first.
+     They live in memory only and clear when the page reloads, so nothing about your vault is written to disk. */
+  const notices=[]; let unread=0;
+  function notify(level,title,detail){
+    detail=String(detail||'').slice(0,600);
+    const same=notices.find(n=>n.title===title&&n.detail===detail);
+    if(same){same.count++;same.at=Date.now();same.read=false;notices.splice(notices.indexOf(same),1);notices.unshift(same);}
+    else{notices.unshift({level,title,detail,at:Date.now(),count:1,read:false});if(notices.length>100)notices.pop();}
+    unread=notices.filter(n=>!n.read).length; paintNoticeBadge();
+    if($('notif')?.open) renderNotices();
+  }
+  function paintNoticeBadge(){
+    const b=$('notifCount'), d=$('notifDot'); if(!b) return;
+    const errs=notices.some(n=>!n.read&&n.level!=='info');
+    b.textContent=unread>99?'99+':String(unread); b.classList.toggle('hidden',!unread); b.classList.toggle('info',!errs);
+    d.classList.toggle('hidden',!unread); d.style.background=errs?'':'#4b8bfb';
+  }
+  const describe=a=>a instanceof Error?(a.code?a.code+': ':'')+a.message:typeof a==='string'?a:(()=>{try{return JSON.stringify(a);}catch{return String(a);}})();
+  /* Mirror console warnings and errors (Firebase reports most of its problems there). */
+  ['error','warn'].forEach(kind=>{
+    const orig=console[kind].bind(console);
+    console[kind]=(...args)=>{
+      orig(...args);
+      try{
+        const text=args.map(describe).join(' ');
+        const fb=/firebase|firestore|auth\//i.test(text);
+        notify(kind==='error'?'error':'warning',(fb?'Firebase ':'Console ')+(kind==='error'?'error':'warning'),text);
+      }catch{}
+    };
+  });
+  window.addEventListener('error',e=>{
+    if(e.target&&e.target!==window) return; // resource load errors are reported where they happen (icons)
+    notify('error','Script error',(e.message||'Unknown error')+(e.filename?'\n'+e.filename.split('/').pop()+':'+e.lineno:''));
+  });
+  window.addEventListener('unhandledrejection',e=>notify('error','Unhandled error',describe(e.reason)));
+  window.addEventListener('offline',()=>notify('warning','You’re offline','Changes can’t be saved until the connection is back.'));
+  window.addEventListener('online',()=>notify('info','Back online','Saving works again.'));
+
   /* ---------- crypto + sync (unchanged behaviour) ---------- */
   async function derive(pw,saltBytes,it){
     const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
@@ -24,7 +63,20 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   }
   async function decryptDoc(d){
     const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(d.iv)},cryptoKey,unb64(d.data));
-    return JSON.parse(dec.decode(pt));
+    return migrate(JSON.parse(dec.decode(pt)));
+  }
+  /* The Identity type was removed. Old identities open as secure notes with their details written into the note,
+     so nothing is lost; the conversion is saved the next time the vault is saved. */
+  function migrate(list){
+    const L={fullName:'Full name',dob:'Date of birth',ssn:'Social Security number',passport:'Passport number',license:'Driver’s license',phone:'Phone',email:'Email',address:'Address'};
+    let n=0;
+    list.forEach(e=>{
+      if(e.type!=='identity') return;
+      const lines=Object.entries(e.fields||{}).filter(([,v])=>v).map(([k,v])=>(L[k]||k)+': '+v);
+      e.type='note'; e.notes=[lines.join('\n'),e.notes].filter(Boolean).join('\n\n'); delete e.fields; n++;
+    });
+    if(n) setTimeout(()=>notify('info','Identities moved to Secure notes',n+(n===1?' identity was':' identities were')+' converted. Their details are in the note text.'),0);
+    return list;
   }
   /* Save the encrypted vault. Only ciphertext is sent. A version check stops an out-of-date device from overwriting newer data. */
   async function persist(){
@@ -42,7 +94,8 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       if(e.message==='conflict'||e.code==='permission-denied'){
         try{const snap=await getDoc(ref);remote=snap.data();entries=await decryptDoc(remote);version=remote.version;render();}catch(x){}
         toast('Another device saved changes first. Latest version loaded. Repeat your edit.');
-      }else toast('Not saved. Check your connection and try again.');
+        notify('warning','Save conflict','Another device saved first, so the latest vault was loaded. Repeat your last change.'+(e.code?'\n'+e.code:''));
+      }else{toast('Not saved. Check your connection and try again.');notify('error','Couldn’t save to Firebase',describe(e));}
       return false;
     }
   }
@@ -58,6 +111,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       }else if(x.code==='auth/unauthorized-domain'){
         err.textContent='Add this local address to Firebase Authentication > Authorized domains, then try again.';
       }else if(x.code!=='auth/popup-closed-by-user'&&x.code!=='auth/cancelled-popup-request'){
+        notify('error','Google sign-in failed',describe(x));
         err.textContent=x.code==='auth/network-request-failed'?'Network error. Check your connection.':'Google sign-in failed. Try again.';
       }
     }
@@ -71,7 +125,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     try{ const snap=await getDoc(vaultRef()); remote=snap.exists()?snap.data():null; }
     catch(x){
       if(x.code==='permission-denied'){ await signOut(auth); show('signin'); $('siErr').textContent='This Google account does not have access to this vault.'; }
-      else{ show('signin'); $('siErr').textContent='Could not reach the vault. Check your connection and try again.'; }
+      else{ show('signin'); $('siErr').textContent='Could not reach the vault. Check your connection and try again.'; notify('error','Couldn’t load the vault',describe(x)); }
       return;
     }
     const fresh=!remote;
@@ -134,6 +188,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     card:SV+'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
     bank:SV+'<path d="M3 9.5 12 4l9 5.5M4.5 10v8M9.5 10v8M14.5 10v8M19.5 10v8M3 20.5h18"/></svg>',
     idcard:SV+'<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><circle cx="8.5" cy="11" r="2.3"/><path d="M5 16.5c.6-1.7 2-2.6 3.5-2.6s2.9.9 3.5 2.6M14.5 10h4M14.5 13.5h3"/></svg>',
+    check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
   };
   function iconBtn(icon,label,onclick){const b=el('button','icon');b.type='button';b.innerHTML=IC[icon];b.setAttribute('aria-label',label);b.title=label;b.onclick=onclick;return b;}
@@ -184,7 +239,11 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const p=new Promise(res=>{
       const img=new Image(); img.referrerPolicy='no-referrer'; img.decoding='async';
       img.onload=()=>{iconState.set(url,true);res(true);};
-      img.onerror=()=>{iconState.set(url,false);res(false);};
+      img.onerror=()=>{
+        iconState.set(url,false);res(false);
+        const names=[...new Set(entries.filter(e=>e.icon===url).map(e=>e.subject.trim()))];
+        notify('warning','Icon didn’t load'+(names.length?' for '+names.slice(0,3).join(', ')+(names.length>3?' and '+(names.length-3)+' more':''):''),url.startsWith('data:')?'Embedded data:image link':url);
+      };
       img.src=url;
     });
     iconState.set(url,p); return p;
@@ -237,19 +296,9 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       {k:'account',label:'Account number',mono:1,mask:'last4',fmt:'d17',num:1},
       {k:'swift',label:'SWIFT or IBAN',mono:1,upper:1}
     ]},
-    identity:{label:'Identity',plural:'Identities',short:'IDs',noun:'identity',icon:'idcard',nameLabel:'Title',namePh:'e.g. Sam Rivera',notesPh:'Expiry dates, issuing state',fields:[
-      {k:'fullName',label:'Full name'},
-      {k:'dob',pair:1,label:'Date of birth',input:'date',half:1},
-      {k:'ssn',label:'Social Security number',mono:1,mask:'ssn',fmt:'ssn',num:1,half:1},
-      {k:'passport',label:'Passport number',mono:1,secret:1,upper:1,half:1},
-      {k:'license',label:'Driver’s license',mono:1,secret:1,upper:1,half:1},
-      {k:'phone',label:'Phone',input:'tel',half:1},
-      {k:'email',label:'Email',input:'email',half:1},
-      {k:'address',label:'Address',multi:1}
-    ]},
     note:{label:'Secure note',plural:'Secure notes',short:'Notes',noun:'secure note',icon:'note',nameLabel:'Title',namePh:'e.g. Wi-Fi and alarm codes',notesPh:'Write anything you want kept private',fields:[]}
   };
-  const TYPE_ORDER=['login','card','bank','identity','note'];
+  const TYPE_ORDER=['login','card','bank','note'];
   const typeOf=e=>TYPES[e.type]?e.type:'login';
   const fv=(e,k)=>(e.fields&&e.fields[k])||'';
   const digits=v=>(v||'').replace(/\D/g,'');
@@ -268,19 +317,19 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     switch(typeOf(e)){
       case 'card':{const b=cardBrand(fv(e,'number')),l=last4(fv(e,'number'));return [b,l?'\u2022\u2022\u2022\u2022 '+l:''].filter(Boolean).join(' ')||fv(e,'holder')||'Payment card';}
       case 'bank':{const l=last4(fv(e,'account'));return [fv(e,'acctType'),l?'\u2022\u2022\u2022\u2022 '+l:''].filter(Boolean).join(' ')||fv(e,'holder')||'Bank account';}
-      case 'identity':return fv(e,'fullName')||'Identity';
       case 'note':return 'Secure note';
       default:return e.user||'No username';
     }
   }
   /* ---------- view state ---------- */
   let view='all', openId=null, layout='grid';
+  let selecting=false; const picked=new Set(); // ids of selected items
   try{ if(localStorage.getItem('1key.layout')==='list') layout='list'; }catch(e){}
   const gk=e=>typeOf(e)+':'+e.subject.trim().toLowerCase();
   const byName=(a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'});
 
   function setView(v){
-    view=v; closeSheet(true);
+    view=v; closeSheet(true); picked.clear();
     document.querySelectorAll('[data-view]').forEach(b=>{const on=b.classList.contains('tab')?(b.dataset.view==='archived')===(v==='archived'):b.dataset.view===v;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');});
     render(); window.scrollTo({top:0});
   }
@@ -291,7 +340,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function visibleGroups(){
     const q=$('q').value.trim().toLowerCase();
     const inView=e=>view==='archived'?e.archived:(!e.archived&&(view==='all'||typeOf(e)===view));
-    const text=e=>[e.subject,e.user,e.notes,fv(e,'holder'),fv(e,'fullName'),fv(e,'acctType'),fv(e,'email'),typeOf(e)==='card'?cardBrand(fv(e,'number')):''].join(' ').toLowerCase();
+    const text=e=>[e.subject,e.user,e.notes,fv(e,'holder'),fv(e,'acctType'),typeOf(e)==='card'?cardBrand(fv(e,'number')):''].join(' ').toLowerCase();
     const hits=entries.filter(e=>inView(e)&&(!q||text(e).includes(q)));
     const groups=new Map();
     hits.forEach(e=>{const k=gk(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e);});
@@ -300,7 +349,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
 
   function render(){
     const q=$('q').value.trim().toLowerCase(), grid=$('grid'); grid.textContent='';
-    grid.className='grid'+(layout==='list'?' list':'');
+    grid.className='grid'+(layout==='list'?' list':'')+(selecting?' selecting':'');
     document.querySelectorAll('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===layout));
     const active=entries.filter(e=>!e.archived), nAll=active.length, nArch=entries.length-nAll;
     $('nAll').textContent=nAll||''; $('nArch').textContent=nArch||'';
@@ -317,7 +366,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       const T=TYPES[view];
       if(q) msg='Nothing matches “'+$('q').value.trim()+'”. Search looks in names, usernames, cardholder names and notes.';
       else if(view==='archived') msg='Nothing is archived. Archive an item to keep it out of your main list without deleting it.';
-      else if(!entries.length) msg='Your vault is empty. Add a login, card, bank account, identity or note to get started.';
+      else if(!entries.length) msg='Your vault is empty. Add a login, card, bank account or note to get started.';
       else if(T&&!entries.some(e=>typeOf(e)===view)) msg='No '+T.plural.toLowerCase()+' yet.';
       else if(T) msg='Every '+T.noun+' is archived. Open Archived to see them.';
       else msg='Everything is archived. Open Archived to see it.';
@@ -340,30 +389,84 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       t.appendChild(meta);
       if(q&&!g.name.toLowerCase().includes(q)){const m=g.accts.some(a=>(a.user||'').toLowerCase().includes(q))?'Username match':'Details match';t.appendChild(el('span','chip found',m));}
       const chev=el('span','chev');chev.innerHTML=IC.chev;t.appendChild(chev);
-      t.onclick=()=>openSheet(g.k);
+      const chk=el('span','check');chk.innerHTML=IC.check;chk.setAttribute('aria-hidden','true');t.prepend(chk);
+      if(selecting){const on=g.accts.every(a=>picked.has(a.id));t.setAttribute('aria-pressed',on);}
+      t.onclick=()=>{
+        if(!selecting){openSheet(g.k);return;}
+        const on=!g.accts.every(a=>picked.has(a.id));
+        g.accts.forEach(a=>on?picked.add(a.id):picked.delete(a.id));
+        t.setAttribute('aria-pressed',on); paintBulk();
+      };
       grid.appendChild(t);
     });
     if(openId) renderSheet(groups);
+    if(selecting) paintBulk();
   }
 
+  /* ---------- select mode ---------- */
+  const visibleIds=()=>visibleGroups().flatMap(g=>g.accts.map(a=>a.id));
+  function setSelecting(on){
+    selecting=on; picked.clear();
+    document.body.classList.toggle('selecting',on);
+    $('selectBtn').setAttribute('aria-pressed',on); $('selectBtn').textContent=on?'Cancel':'Select';
+    $('bulkbar').classList.toggle('hidden',!on);
+    if(on) closeSheet(true);
+    resetBulkDelete(); render();
+  }
+  function paintBulk(){
+    const vis=new Set(visibleIds()); [...picked].forEach(id=>{if(!vis.has(id))picked.delete(id);});
+    const n=picked.size;
+    $('bulkCount').textContent=n+' selected';
+    $('bulkAll').textContent=n&&n===vis.size?'Select none':'Select all';
+    $('bulkArchive').textContent=view==='archived'?'Restore':'Archive';
+    ['bulkArchive','bulkDelete'].forEach(id=>$(id).disabled=!n);
+    if(!n) resetBulkDelete();
+  }
+  function resetBulkDelete(){const b=$('bulkDelete');delete b.dataset.sure;b.classList.remove('sure');b.textContent='Delete';}
+  $('selectBtn').onclick=()=>setSelecting(!selecting);
+  $('bulkDone').onclick=()=>setSelecting(false);
+  $('bulkAll').onclick=()=>{const ids=visibleIds();if(picked.size===ids.length)picked.clear();else ids.forEach(id=>picked.add(id));render();};
+  $('bulkArchive').onclick=async()=>{
+    const restore=view==='archived', n=picked.size;
+    entries.forEach(e=>{if(picked.has(e.id))e.archived=!restore;});
+    const ok=await persist(); setSelecting(false);
+    if(ok) toast((restore?'Restored ':'Archived ')+n+(n===1?' item':' items'));
+  };
+  $('bulkDelete').onclick=async()=>{
+    const b=$('bulkDelete'), n=picked.size;
+    if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.textContent='Delete '+n+(n===1?' item?':' items?');return;}
+    entries=entries.filter(e=>!picked.has(e.id));
+    const ok=await persist(); setSelecting(false);
+    if(ok) toast('Deleted '+n+(n===1?' item':' items'));
+  };
+
   /* ---------- details sheet (overlays the grid, never resizes it) ---------- */
+  /* Hidden values are drawn with a read-only password field, so the dots are exactly the ones you see when typing a password.
+     Masked numbers (cards, accounts) show dots for everything except the last four digits. */
+  function dots(n,label){
+    const i=el('input','val pw'); i.type='password'; i.readOnly=true; i.tabIndex=-1; i.autocomplete='off';
+    i.value='x'.repeat(n); i.setAttribute('aria-label',label+' (hidden)');
+    i.style.width='calc('+n+'ch + '+(n*0.12).toFixed(2)+'em)';
+    return i;
+  }
   function field(label,value,opts={}){
     const row=el('div','row'); row.appendChild(el('div','k',label));
-    const v=el('div','v');
-    const val=el(opts.secret?'input':'div','val'+(opts.notes?' notes':'')+(opts.plain?' plain':''));
-    if(opts.secret){val.type='password';val.readOnly=true;val.autocomplete='off';val.setAttribute('aria-label',label);}
+    const v=el('div','v'), box=el('div','secretbox'); v.appendChild(box);
     let shown=!(opts.secret||opts.mask);
-    const hidden=()=>MASK[opts.mask](value);
     const draw=()=>{
-      val.classList.toggle('none',!value);
-      if(opts.secret){val.type=shown?'text':'password';val.value=value||'';val.placeholder=value?'':'None';}
-      else{val.classList.toggle('mask',!!value&&!shown&&!opts.mask);val.textContent=value?(shown?(opts.show?opts.show(value):value):hidden()):'None';}
+      box.textContent='';
+      if(!value){box.appendChild(el('div','val none','None'));return;}
+      if(shown){box.appendChild(el('div','val'+(opts.notes?' notes':'')+(opts.plain?' plain':''),opts.show?opts.show(value):value));return;}
+      if(opts.mask){const d=digits(value);box.append(dots(Math.max(4,d.length-4),label),el('span','val tail',last4(value)));}
+      else box.appendChild(dots(opts.notes?12:Math.min(Math.max(value.length,8),24),label));
     };
-    draw(); v.appendChild(val);
-    if(value&&(!opts.notes||opts.secret)){
+    draw();
+    if(value){
       if(opts.secret||opts.mask){const s=iconBtn('eye','Show '+label.toLowerCase(),()=>{shown=!shown;s.innerHTML=IC[shown?'eyeOff':'eye'];const l=(shown?'Hide ':'Show ')+label.toLowerCase();s.setAttribute('aria-label',l);s.title=l;draw();});v.appendChild(s);}
-      const out=opts.copy==='digits'?digits(value):value;
-      v.appendChild(iconBtn('copy','Copy '+label.toLowerCase(),async()=>{try{await navigator.clipboard.writeText(out);toast(label+' copied');}catch(e){toast('Copy is blocked. Use Show instead.');}}));
+      if(!opts.notes||opts.secret){
+        const out=opts.copy==='digits'?digits(value):value;
+        v.appendChild(iconBtn('copy','Copy '+label.toLowerCase(),async()=>{try{await navigator.clipboard.writeText(out);toast(label+' copied');}catch(e){toast('Copy is blocked. Use Show instead.');notify('warning','Clipboard blocked',describe(e));}}));
+      }
     }
     row.appendChild(v); return row;
   }
@@ -517,12 +620,13 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     if(e.key==='Escape'){
       if(e.repeat) return;
       e.preventDefault();
+      if(selecting){setSelecting(false);return;}
       if(escapeTimer!==null){
         clearTimeout(escapeTimer);
         escapeTimer=null;
         doSignOut().catch(()=>toast('Sign out failed. Try again.'));
       }else{
-        toast('Press Escape again to sign out');
+        toast('Locking. Press Esc again to sign out');
         escapeTimer=setTimeout(()=>{
           escapeTimer=null;
           if(!$('vault').classList.contains('hidden')&&!document.querySelector('dialog[open]')) lock();
@@ -554,6 +658,15 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const i=TYPE_ORDER.indexOf(formType)+(e.key==='ArrowRight'?1:-1), t=TYPE_ORDER[(i+TYPE_ORDER.length)%TYPE_ORDER.length];
     e.preventDefault(); setFormType(t,true); typePicker.querySelector('[data-type="'+t+'"]').focus();
   });
+  function revealBtn(inp,label){
+    const b=iconBtn('eye','Show '+label.toLowerCase(),()=>{
+      const show=inp.type==='password'; inp.type=show?'text':'password';
+      b.innerHTML=IC[show?'eyeOff':'eye']; const l=(show?'Hide ':'Show ')+label.toLowerCase(); b.setAttribute('aria-label',l); b.title=l; inp.focus();
+    });
+    b.classList.add('eye'); return b;
+  }
+  const passEye=revealBtn($('f-pass'),'password'); $('f-pass').parentNode.appendChild(passEye);
+  function resetPassEye(){$('f-pass').type='password';passEye.innerHTML=IC.eye;passEye.setAttribute('aria-label','Show password');passEye.title='Show password';}
   function buildExtra(t,src){
     const box=$('f-extra'); box.textContent='';
     TYPES[t].fields.forEach(f=>{
@@ -569,9 +682,12 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       if(f.mono) inp.classList.add('mono');
       if(f.upper) inp.autocapitalize='characters';
       inp.value=(src&&src[f.k])||'';
+      if(f.secret||f.mask){inp.type='password';inp.autocomplete='new-password';}
       if(f.fmt) inp.addEventListener('input',()=>{inp.value=FMT[f.fmt](inp.value);inp.setCustomValidity('');});
       if(f.upper) inp.addEventListener('input',()=>{const p=inp.selectionStart;inp.value=inp.value.toUpperCase();inp.setSelectionRange(p,p);});
-      w.appendChild(inp); box.appendChild(w);
+      if(f.secret||f.mask){const r=el('div','reveal');r.appendChild(inp);r.appendChild(revealBtn(inp,f.label));w.appendChild(r);}
+      else w.appendChild(inp);
+      box.appendChild(w);
     });
   }
   function setFormType(t,keepValues){
@@ -594,7 +710,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     $('f-icon').setCustomValidity(''); $('f-color').setCustomValidity('');
     syncPicker(); drawPreview();
     $('f-pass').value=e?e.pass:''; $('f-notes').value=e?e.notes:'';
-    typePicker.classList.toggle('hidden',!!e);
+    typePicker.classList.toggle('hidden',!!e); resetPassEye();
     setFormType(e?typeOf(e):(look?.type||(TYPES[view]?view:'login')));
     $('dlg').showModal();
     if(matchMedia('(min-width:861px)').matches)(subject&&!e?($('f-login').classList.contains('hidden')?$('f-extra').querySelector('input,select,textarea')||$('f-notes'):$('f-user')):$('f-subject')).focus();
@@ -675,4 +791,181 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     if(view!==target) setView(target);
     openId=gk(editing); openAcct=editing.id; $('q').value=''; await persist(); render(); openSheet(openId); toast(TYPES[t].label+' saved');
   });
+
+  /* ---------- notifications panel ---------- */
+  function ago(t){const s=Math.round((Date.now()-t)/1000);if(s<45)return 'Just now';const m=Math.round(s/60);if(m<60)return m+' min ago';const h=Math.round(m/60);return h+(h===1?' hour ago':' hours ago');}
+  function renderNotices(){
+    const list=$('nlist'); list.textContent='';
+    if(!notices.length){list.appendChild(el('li','nempty','No problems so far. Errors from Firebase, the console and icon links show up here.'));$('notifClear').disabled=true;return;}
+    $('notifClear').disabled=false;
+    notices.forEach(n=>{
+      const li=el('li','nitem '+n.level+(n.read?'':' unread'));
+      li.appendChild(el('span','lv'));
+      const b=el('div','nb'); b.appendChild(el('div','nt',n.title));
+      if(n.detail) b.appendChild(el('div','nd',n.detail));
+      b.appendChild(el('div','nm2',ago(n.at)+(n.count>1?', '+n.count+' times':'')));
+      li.appendChild(b); list.appendChild(li);
+    });
+  }
+  function openNotices(){renderNotices();$('notif').showModal();notices.forEach(n=>n.read=true);unread=0;paintNoticeBadge();}
+  $('notifBtn').onclick=openNotices; $('notifBtnM').onclick=openNotices;
+  $('notifDone').onclick=$('closeNotif').onclick=()=>$('notif').close();
+  $('notif').addEventListener('close',()=>{notices.forEach(n=>n.read=true);});
+  $('notifClear').onclick=()=>{notices.length=0;unread=0;paintNoticeBadge();renderNotices();};
+  paintNoticeBadge();
+
+  /* ---------- database: CSV import / export, delete everything ---------- */
+  function parseCSV(text){
+    text=text.replace(/^\uFEFF/,'');
+    const rows=[]; let row=[], f='', q=false;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+      else if(c==='"') q=true;
+      else if(c===','){row.push(f);f='';}
+      else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(f);rows.push(row);row=[];f=''; }
+      else f+=c;
+    }
+    if(f!==''||row.length){row.push(f);rows.push(row);}
+    return rows.filter(r=>r.some(x=>x.trim()!==''));
+  }
+  /* Spreadsheet apps run cells that start with = + - @ as formulas, so those get a leading ' on export (removed again on import). */
+  const cell=v=>{v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\r\n]|^\s|\s$/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const uncell=v=>/^'[=+\-@\t\r]/.test(v)?v.slice(1):v;
+  const norm=h=>h.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const COLS=['type','name','username','password','notes','icon','color','archived','primary',
+    ...TYPES.card.fields.map(f=>'card_'+f.k.toLowerCase()), ...TYPES.bank.fields.map(f=>'bank_'+f.k.toLowerCase())];
+  const ALIAS={
+    type:['type','kind','category','itemtype'],
+    name:['name','title','item','itemname','sitename','site','account'],
+    username:['username','user','login','loginusername','email','emailaddress','userid'],
+    password:['password','loginpassword','pass','pwd'],
+    notes:['notes','note','extra','comments','comment','description'],
+    url:['url','loginuri','website','uri','siteurl','web','href','loginurl'],
+    icon:['icon','iconurl'], color:['color','colour','background'],
+    archived:['archived','archive'], primary:['primary','favorite','favourite'],
+    'card.holder':['cardholder','cardholdername','nameoncard','cardname'],
+    'card.number':['cardnumber','number','ccnumber'],
+    'card.exp':['cardexp','exp','expiry','expiration','expirydate','expirationdate'],
+    'card.cvv':['cardcvv','cvv','cvc','securitycode'],
+    'card.pin':['cardpin','pin'],
+    'card.zip':['cardzip','zip','billingzip','postalcode','zipcode'],
+    'bank.holder':['bankholder','accountholder','accountname'],
+    'bank.acctType':['bankaccttype','accounttype','banktype'],
+    'bank.routing':['bankrouting','routing','routingnumber','abarouting','sortcode'],
+    'bank.account':['bankaccount','accountnumber','bankaccountnumber'],
+    'bank.swift':['bankswift','swift','iban','bic','swiftcode']
+  };
+  function typeFrom(v){
+    v=norm(v||'');
+    if(/card|credit|debit|payment/.test(v)) return 'card';
+    if(/bank/.test(v)) return 'bank';
+    if(/note|identity/.test(v)) return 'note';
+    return 'login';
+  }
+  function expFrom(v){
+    const d=digits(v); if(!d) return '';
+    let m,y; const parts=v.split(/[\/\-.\s]/).filter(Boolean);
+    if(parts.length>=2){ if(parts[0].length===4){y=parts[0];m=parts[1];} else {m=parts[0];y=parts[1];} }
+    else if(d.length===4){m=d.slice(0,2);y=d.slice(2);} else if(d.length===6){m=d.slice(0,2);y=d.slice(2);}
+    if(!m||!y) return '';
+    return String(+m).padStart(2,'0')+'/'+y.slice(-2);
+  }
+  let pending=[];
+  function readCSV(text){
+    const rows=parseCSV(text); if(rows.length<2) return {items:[],dupes:0,empty:0,error:'That file has no rows to import.'};
+    const head=rows[0].map(norm), idx={};
+    Object.entries(ALIAS).forEach(([k,names])=>{const i=head.findIndex(h=>names.includes(h));if(i>=0)idx[k]=i;});
+    if(idx.name==null&&idx.username==null&&idx.url==null&&idx.password==null) return {items:[],dupes:0,empty:0,error:'1Key couldn’t find name, username or password columns in that file.'};
+    const known=new Set(entries.map(e=>JSON.stringify([gk(e),e.user||'',e.pass||'',e.notes||'',JSON.stringify(e.fields||{})])));
+    const items=[]; let dupes=0, empty=0;
+    rows.slice(1).forEach(r=>{
+      const get=k=>idx[k]==null?'':uncell((r[idx[k]]||'').trim());
+      const hasCard=['card.number','card.cvv'].some(k=>get(k)), hasBank=['bank.account','bank.routing'].some(k=>get(k));
+      let t=idx.type!=null&&get('type')?typeFrom(get('type')):(hasCard?'card':hasBank?'bank':'login');
+      if(t==='login'&&!get('username')&&!get('password')&&get('notes')&&!get('url')) t='note';
+      const url=get('url'); let host='';
+      try{host=url?new URL(/^https?:/i.test(url)?url:'https://'+url).hostname.replace(/^www\./,''):'';}catch{}
+      const name=get('name')||host||get('username')||'';
+      let notes=get('notes');
+      if(url&&!notes.includes(url)) notes=[notes,'Website: '+url].filter(Boolean).join('\n');
+      const e={id:crypto.randomUUID(),type:t,subject:name,icon:normalizeIcon(get('icon'))||'',color:normalizeHex(get('color'))||'',notes};
+      if(/^(1|true|yes|y)$/i.test(get('archived'))) e.archived=true;
+      if(t==='login'){e.user=get('username');e.pass=get('password');}
+      else if(t==='card'||t==='bank'){
+        e.fields={};
+        TYPES[t].fields.forEach(f=>{let v=get(t+'.'+f.k);if(!v)return;if(f.k==='exp')v=expFrom(v);else if(f.fmt)v=FMT[f.fmt](v);else if(f.upper)v=v.toUpperCase();if(v)e.fields[f.k]=v;});
+      }
+      const content=[e.user,e.pass,e.notes,...Object.values(e.fields||{})].some(Boolean);
+      if(!content&&!name){empty++;return;}
+      if(!e.subject) e.subject=t==='login'?'Imported login':TYPES[t].label;
+      const key=JSON.stringify([gk(e),e.user||'',e.pass||'',e.notes||'',JSON.stringify(e.fields||{})]);
+      if(known.has(key)){dupes++;return;}
+      known.add(key); items.push(e);
+    });
+    return {items,dupes,empty};
+  }
+  function plural(n,one,many){return n+' '+(n===1?one:many);}
+  $('csvPick').onclick=()=>$('csvFile').click();
+  $('csvFile').addEventListener('change',async()=>{
+    const file=$('csvFile').files[0]; pending=[]; $('csvImport').classList.add('hidden');
+    if(!file) return;
+    $('csvName').textContent=file.name;
+    let text; try{text=await file.text();}catch(e){$('csvSummary').textContent='That file couldn’t be read.';notify('error','CSV import failed',describe(e));return;}
+    const r=readCSV(text);
+    if(r.error){$('csvSummary').textContent=r.error;notify('warning','CSV import: nothing to import',file.name+'\n'+r.error);return;}
+    pending=r.items;
+    const byType=TYPE_ORDER.map(t=>[t,r.items.filter(e=>e.type===t).length]).filter(([,n])=>n).map(([t,n])=>plural(n,TYPES[t].noun,TYPES[t].plural.toLowerCase()));
+    const skipped=[r.dupes?plural(r.dupes,'duplicate','duplicates')+' skipped':'',r.empty?plural(r.empty,'empty row','empty rows')+' skipped':''].filter(Boolean);
+    $('csvSummary').textContent=(pending.length?'Ready to import '+byType.join(', ')+'.':'Nothing new to import.')+(skipped.length?' '+skipped.join(', ')+'.':'');
+    if(pending.length){$('csvImport').textContent='Import '+plural(pending.length,'item','items');$('csvImport').classList.remove('hidden');}
+  });
+  $('csvImport').onclick=async()=>{
+    if(!pending.length) return;
+    const n=pending.length, before=entries.length;
+    entries.push(...pending);
+    const ok=await persist();
+    if(!ok){entries=entries.slice(0,before);render();return;}
+    pending=[]; $('csvFile').value=''; $('csvName').textContent=''; $('csvSummary').textContent=''; $('csvImport').classList.add('hidden');
+    $('dbase').close(); render(); toast('Imported '+plural(n,'item','items'));
+    notify('info','CSV import finished',plural(n,'item was','items were')+' added to your vault.');
+  };
+  $('csvExport').onclick=()=>{
+    const rows=[COLS.join(',')];
+    entries.forEach(e=>{
+      const t=typeOf(e), F=e.fields||{};
+      const rec={type:t,name:e.subject,username:e.user||'',password:e.pass||'',notes:e.notes||'',icon:e.icon||'',color:e.color||'',archived:e.archived?'true':'',primary:e.primary?'true':''};
+      TYPES.card.fields.forEach(f=>rec['card_'+f.k.toLowerCase()]=t==='card'?F[f.k]||'':'');
+      TYPES.bank.fields.forEach(f=>rec['bank_'+f.k.toLowerCase()]=t==='bank'?F[f.k]||'':'');
+      rows.push(COLS.map(c=>cell(rec[c])).join(','));
+    });
+    const blob=new Blob(['\uFEFF'+rows.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
+    const a=el('a'); a.href=URL.createObjectURL(blob); a.download='1key-export-'+new Date().toISOString().slice(0,10)+'.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast('Exported '+plural(entries.length,'item','items'));
+  };
+  /* Deleting everything needs the sentence typed exactly, so it can't happen by accident. */
+  const WIPE='delete all of my accounts';
+  $('wipePhrase').textContent=WIPE;
+  $('wipeText').addEventListener('input',()=>{$('wipeBtn').disabled=$('wipeText').value.trim().toLowerCase()!==WIPE||!entries.length;});
+  $('wipeBtn').onclick=async()=>{
+    if($('wipeText').value.trim().toLowerCase()!==WIPE) return;
+    const backup=entries, n=entries.length;
+    entries=[];
+    const ok=await persist();
+    if(!ok){entries=backup;render();return;}
+    $('wipeText').value=''; $('wipeBtn').disabled=true; $('dbase').close(); setSelecting(false); render();
+    toast('Deleted '+plural(n,'item','items'));
+    notify('info','Vault cleared',plural(n,'item was','items were')+' deleted.');
+  };
+  function openDb(){
+    const n=entries.length, a=entries.filter(e=>e.archived).length;
+    $('wipeInfo').textContent=n?'This deletes all '+plural(n,'item','items')+(a?', including '+a+' archived':'')+', from this device and Firebase. It can’t be undone, so export first if you might want them back.':'Your vault is already empty.';
+    $('wipeText').value=''; $('wipeText').disabled=!n; $('wipeBtn').disabled=true;
+    $('csvSummary').textContent=''; $('csvName').textContent=''; $('csvImport').classList.add('hidden'); $('csvFile').value=''; pending=[];
+    $('csvExport').disabled=!n;
+    $('dbase').showModal();
+  }
+  $('dbBtn').onclick=openDb; $('dbBtnM').onclick=openDb;
+  $('closeDb').onclick=()=>$('dbase').close();
 })();
