@@ -365,8 +365,8 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function setLayout(l){layout=l;try{localStorage.setItem('1key.layout',l);}catch(e){}render();}
   document.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>setLayout(b.dataset.layout));
 
-  /* ---------- filters (All items only) ---------- */
-  const filt={types:new Set(),flags:new Set(),sort:'az'};
+  /* ---------- filters ---------- */
+  const filt={types:new Set(),flags:new Set(),sort:'az',showArchived:false};
   let reuse=new Map();
   const FLAGS=[
     {k:'reused',label:'Reused password',test:e=>typeOf(e)==='login'&&!!e.pass&&(reuse.get(e.pass)||0)>1},
@@ -378,21 +378,21 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   const SORTS=[['az','Name A–Z','sortAsc'],['za','Name Z–A','sortDesc'],['most','Most items','stack']];
   const filterable=()=>view==='all'||view==='archived'||view.startsWith('folder:');
   const filtering=()=>filterable()&&(filt.types.size>0||filt.flags.size>0);
-  const filterCount=()=>filt.types.size+filt.flags.size+(filt.sort!=='az'?1:0);
+  const filterCount=()=>filt.types.size+filt.flags.size+(filt.sort!=='az'?1:0)+(folderOf(view)&&filt.showArchived?1:0);
   function countReuse(){reuse=new Map();entries.forEach(e=>{if(typeOf(e)==='login'&&e.pass)reuse.set(e.pass,(reuse.get(e.pass)||0)+1);});}
-  function inCurrentView(e){const fo=folderOf(view);return view==='archived'?!!e.archived:(!e.archived&&(!fo||e.folder===fo));}
+  function inCurrentView(e){const fo=folderOf(view);return view==='archived'?!!e.archived:(!e.archived||!!fo&&filt.showArchived)&&(!fo||e.folder===fo);}
   function passFilter(e){
     if(!filterable()) return true;
     if(filt.types.size&&!filt.types.has(typeOf(e))) return false;
     for(const k of filt.flags){const f=FLAGS.find(x=>x.k===k);if(f&&!f.test(e))return false;}
     return true;
   }
-  function clearFilters(){filt.types.clear();filt.flags.clear();filt.sort='az';}
+  function clearFilters(){filt.types.clear();filt.flags.clear();filt.sort='az';filt.showArchived=false;}
 
   function visibleGroups(){
     const q=$('q').value.trim().toLowerCase();
     const fo=folderOf(view);
-    const inView=e=>view==='archived'?e.archived:(!e.archived&&(view==='all'||(fo?e.folder===fo:typeOf(e)===view)));
+    const inView=e=>inCurrentView(e)&&(view==='all'||view==='archived'||!!fo||typeOf(e)===view);
     const text=e=>[e.subject,e.user,e.notes,fv(e,'holder'),fv(e,'acctType'),typeOf(e)==='card'?cardBrand(fv(e,'number')):''].join(' ').toLowerCase();
     countReuse();
     const hits=entries.filter(e=>inView(e)&&passFilter(e)&&(!q||text(e).includes(q)));
@@ -426,6 +426,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       if(filtering()&&!q) msg='Nothing matches these filters.';
       else if(q) msg='Nothing matches “'+$('q').value.trim()+'”. Search looks in names, usernames, cardholder names and notes.';
       else if(view==='archived') msg='Nothing is archived. Archive an item to keep it out of your main list without deleting it.';
+      else if(fo&&!filt.showArchived&&entries.some(e=>e.archived&&e.folder===fo)) msg='Everything in this folder is archived. Use Filter to show archived items.';
       else if(!entries.length) msg='Your vault is empty. Add a login, card, bank account or note to get started.';
       else if(T&&!entries.some(e=>typeOf(e)===view)) msg='No '+T.plural.toLowerCase()+' yet.';
       else if(T) msg='Every '+T.noun+' is archived. Open Archived to see them.';
@@ -474,6 +475,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     if(on){
       filt.types.forEach(t=>pills.push([TYPES[t].plural,()=>filt.types.delete(t)]));
       filt.flags.forEach(k=>pills.push([FLAGS.find(f=>f.k===k).label,()=>filt.flags.delete(k)]));
+      if(folderOf(view)&&filt.showArchived) pills.push(['Show archived',()=>{filt.showArchived=false;}]);
       if(filt.sort!=='az') pills.push([SORTS.find(x=>x[0]===filt.sort)[1],()=>{filt.sort='az';}]);
     }
     pills.forEach(([label,off])=>{const b=el('button','af');b.type='button';b.append(label);b.insertAdjacentHTML('beforeend',IC.close);b.setAttribute('aria-label','Remove filter: '+label);b.onclick=()=>{off();render();if(filterOpen())buildFilter();};bar.appendChild(b);});
@@ -498,6 +500,14 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       const tiles=new Set(active.filter(f.test).map(gk)).size;
       l.append(c,f.label); l.appendChild(el('span','n',String(tiles))); l.title=tiles===1?'1 tile':tiles+' tiles'; F.appendChild(l);
     });
+    const folderSection=$('fpFolderSection'), folderOptions=$('fpFolderOptions'), fo=folderOf(view);
+    folderSection.classList.toggle('hidden',!fo);
+    folderOptions.textContent='';
+    if(fo){
+      const l=el('label','fp-check'), c=el('input'); c.type='checkbox'; c.checked=filt.showArchived;
+      c.onchange=()=>{filt.showArchived=c.checked;render();buildFilter();};
+      l.append(c,'Show archived items'); folderOptions.appendChild(l);
+    }
     const S=$('fpSort'); S.textContent=''; S.setAttribute('role','radiogroup'); S.setAttribute('aria-label','Sort');
     SORTS.forEach(([k,label,icon])=>{
       const b=el('button','fp-opt'); b.innerHTML=IC[icon]; b.append(label); b.type='button'; b.setAttribute('role','radio'); b.setAttribute('aria-checked',filt.sort===k);
@@ -534,8 +544,11 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const n=picked.size;
     $('bulkCount').textContent=n+' selected';
     setLabel($('bulkAll'),n&&n===vis.size?'Select none':'Select all',n&&n===vis.size?'xcircle':'selectAll');
-    setLabel($('bulkArchive'),view==='archived'?'Restore':'Archive',view==='archived'?'restore':'archive');
-    $('bulkFolder').classList.toggle('hidden',view==='archived');
+    const selected=entries.filter(e=>picked.has(e.id));
+    const allArchived=selected.length?selected.every(e=>e.archived):view==='archived';
+    const someArchived=selected.some(e=>e.archived);
+    const archiveLabel=allArchived?'Restore':someArchived?'Archive/restore':'Archive';
+    setLabel($('bulkArchive'),archiveLabel,allArchived?'restore':'archive');
     ['bulkArchive','bulkDelete','bulkFolder'].forEach(id=>$(id).disabled=!n);
     if(!n) resetBulkDelete();
   }
@@ -544,10 +557,12 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   $('bulkDone').onclick=()=>setSelecting(false);
   $('bulkAll').onclick=()=>{const ids=visibleIds();if(picked.size===ids.length)picked.clear();else ids.forEach(id=>picked.add(id));render();};
   $('bulkArchive').onclick=async()=>{
-    const restore=view==='archived', n=picked.size;
-    entries.forEach(e=>{if(picked.has(e.id))e.archived=!restore;});
+    const selected=entries.filter(e=>picked.has(e.id)), n=selected.length;
+    const allArchived=selected.length>0&&selected.every(e=>e.archived);
+    const someArchived=selected.some(e=>e.archived);
+    selected.forEach(e=>e.archived=!e.archived);
     const ok=await persist(); setSelecting(false);
-    if(ok) toast((restore?'Restored ':'Archived ')+n+(n===1?' item':' items'));
+    if(ok) toast((allArchived?'Restored ':someArchived?'Updated archive status for ':'Archived ')+n+(n===1?' item':' items'));
   };
   $('bulkDelete').onclick=async()=>{
     const b=$('bulkDelete'), n=picked.size;
@@ -698,7 +713,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const t=el('div','t'); const h3=el('h3',null,g.name); h3.id='sheetTitle'; t.appendChild(h3);
     t.appendChild(el('p',null,g.accts.length>1?g.accts.length+' '+TYPES[g.type].plural.toLowerCase():(g.accts[0].archived?'Archived':TYPES[g.type].label)));
     h.appendChild(t);
-    if(view!=='archived') h.appendChild(iconBtn('image','Icon and color',()=>openLook(g.k)));
+    h.appendChild(iconBtn('image','Icon and color',()=>openLook(g.k)));
     h.appendChild(Object.assign(iconBtn('close','Close',()=>closeSheet()),{className:'icon close'}));
     sheet.appendChild(h);
     const b=el('div','pb');

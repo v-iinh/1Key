@@ -54,13 +54,13 @@ The script reads `projectId` from `public/firebase-config.js` and starts the Hos
 - Saving needs a connection. The vault auto-locks after five minutes of inactivity.
 - Item types include logins, payment cards, bank accounts, and secure notes. Card and account numbers show only their last four digits until revealed. Secret fields use native password masking. Items are grouped by type and name.
 - On mobile, use **Filter** to narrow the item list by type and other criteria. Active filters show as removable pills under the title.
-- The Add form suggests a strong password. Accept it with Tab, or tap **Use a strong password** (phones have no Tab key).
-- Choose **Select** above the grid to select multiple items, then move them to a folder, archive, restore, or delete them. Esc leaves select mode.
-- Folders appear in the sidebar (the Folders tab on phones). An item can be in one folder and still shows in All items. A folder exists while something is in it; renaming to an existing folder merges them, and deleting a folder keeps its items. Folders are included in CSV export and import.
+- The Add form suggests a strong password; accept it with Tab.
+- Choose **Select** above the grid to select multiple items, then move them to a folder, archive, restore, or delete them. Archived items can be moved into a folder; restoring them keeps that folder assignment. Esc leaves select mode.
+- Folders appear in the sidebar (the Folders tab on phones). An active item can be in one folder and still shows in All items. In a folder, use **Filter > Show archived items** to include its archived items. A folder exists while something is in it; renaming to an existing folder merges them, and deleting a folder keeps its items. Folders are included in CSV export and import.
 - `/` jumps to search. Esc locks the vault; pressing Esc twice signs out.
 - Firebase, browser, connection, and failed-icon errors are listed under Notifications. Notifications are kept in memory and clear when the page reloads.
 - Database tools support CSV import and export and deleting all items after confirmation. Exported CSV files are not encrypted; delete them when finished.
-- Icon URL and background color belong to a name, not a single item: set them with the image button at the top of an item's details, and every item with that name (and type) shares them. New items with that name pick them up. The **No icon** filter and the filter counts work per tile for the same reason. Without an icon, a tile shows initials. Icons load from HTTPS URLs and stay in memory only.
+- Icon URL and background color belong to a name, not a single item: set them with the image button at the top of an item's details, including archived items, and every item with that name (and type) shares them. New items with that name pick them up. The **No icon** filter and the filter counts work per tile for the same reason. Without an icon, a tile shows initials. Icons load from HTTPS URLs and stay in memory only.
 - On phones the app is a fixed column with an opaque bottom bar; only the list scrolls, so items never slide under the bar or the browser's toolbar.
 
 ## Security notes

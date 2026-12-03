@@ -535,7 +535,7 @@ textarea.big{min-height:180px}
   .tabbar,.bulkbar{position:relative;left:auto;right:auto;bottom:auto;transform:none;width:auto;flex:none;z-index:6;border-radius:0;border:0;border-top:1px solid var(--line);background:var(--side);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;padding:var(--s2) var(--s3) calc(var(--s2) + env(safe-area-inset-bottom,0px))}
   .tabbar{justify-content:space-around}
   .tab{max-width:96px;min-height:var(--control);justify-content:center}
-  .tab.add{height:var(--control);width:56px}
+  .tab.add{height:var(--control);width:var(--control);}
   .bulkbar{display:flex;gap:var(--s2);align-items:center}
   .bulkbar.hidden{display:none}
   .bulkbar .btn{min-height:var(--control);min-width:var(--control);padding:0 var(--s3)}
@@ -656,6 +656,7 @@ textarea.big{min-height:180px}
             <div class="filterpop hidden" id="filterPop" role="dialog" aria-label="Filter items">
               <div class="fp-sec"><div class="fp-h">Type</div><div class="fp-opts" id="fpTypes"></div></div>
               <div class="fp-sec"><div class="fp-h">Show only</div><div class="fp-checks" id="fpFlags"></div></div>
+              <div class="fp-sec hidden" id="fpFolderSection"><div class="fp-h">Include</div><div class="fp-checks" id="fpFolderOptions"></div></div>
               <div class="fp-sec"><div class="fp-h">Sort</div><div class="fp-opts" id="fpSort"></div></div>
               <div class="fp-foot"><button class="btn ghost sm" type="button" id="fpClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></svg><span>Clear all</span></button><button class="btn sm" type="button" id="fpDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Done</span></button></div>
             </div>
