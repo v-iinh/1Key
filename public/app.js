@@ -130,6 +130,10 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     bookmark:SV+'<path d="M6 4.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V21l-6-4-6 4z"/></svg>',
     user:SV+'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
     note:SV+'<path d="M5 4h10l4 4v12H5zM14 4v5h5M8.5 13h7M8.5 16.5h5"/></svg>',
+    key:SV+'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2 2M15 8l2 2"/></svg>',
+    card:SV+'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
+    bank:SV+'<path d="M3 9.5 12 4l9 5.5M4.5 10v8M9.5 10v8M14.5 10v8M19.5 10v8M3 20.5h18"/></svg>',
+    idcard:SV+'<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><circle cx="8.5" cy="11" r="2.3"/><path d="M5 16.5c.6-1.7 2-2.6 3.5-2.6s2.9.9 3.5 2.6M14.5 10h4M14.5 13.5h3"/></svg>',
     plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
   };
   function iconBtn(icon,label,onclick){const b=el('button','icon');b.type='button';b.innerHTML=IC[icon];b.setAttribute('aria-label',label);b.title=label;b.onclick=onclick;return b;}
@@ -186,10 +190,10 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     iconState.set(url,p); return p;
   }
   /* Builds the icon square and reports the colors to use through apply(colors). */
-  function iconMark(name,icon,color,apply){
+  function iconMark(name,icon,color,apply,glyph){
     const ico=el('span','ico'); ico.setAttribute('aria-hidden','true');
     const bg=color?colorsFor(color):null;
-    const showMono=()=>{ico.textContent=monogram(name);ico.dataset.mode='mono';apply(bg||monoColors(name));};
+    const showMono=()=>{if(glyph){ico.innerHTML=glyph;ico.dataset.mode='glyph';}else{ico.textContent=monogram(name);ico.dataset.mode='mono';}apply(bg||monoColors(name));};
     const showImg=()=>{const img=new Image();img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';img.src=icon;ico.textContent='';ico.appendChild(img);ico.dataset.mode='img';apply(bg||NEUTRAL);};
     const state=icon?iconState.get(icon):false;
     if(!icon||state===false){showMono();return ico;}
@@ -213,15 +217,73 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   $('closeGen').onclick=()=>$('gen').close();
   $('genCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('genOut').textContent);toast('Password copied');}catch(e){toast('Copy is blocked. Select the password and copy it instead.');}};
 
+  /* ---------- item types ----------
+     Every item has a type. Items saved before types existed have none and count as logins.
+     Logins keep user/pass on the item itself; every other type keeps its values in item.fields. */
+  const TYPES={
+    login:{label:'Login',plural:'Logins',noun:'login',icon:'key',nameLabel:'Name',namePh:'e.g. GitHub',notesPh:'Recovery codes, security questions',fields:[]},
+    card:{label:'Payment card',plural:'Payment cards',short:'Cards',noun:'card',icon:'card',nameLabel:'Card name',namePh:'e.g. Chase Sapphire',notesPh:'Rewards, issuer phone number',fields:[
+      {k:'holder',label:'Name on card'},
+      {k:'number',label:'Card number',mono:1,mask:'last4',fmt:'card',num:1,copy:'digits'},
+      {k:'exp',pair:1,label:'Expires',mono:1,fmt:'exp',num:1,ph:'MM/YY',half:1},
+      {k:'cvv',pair:1,label:'Security code',mono:1,secret:1,fmt:'d4',num:1,half:1},
+      {k:'pin',pair:1,label:'PIN',mono:1,secret:1,fmt:'d8',num:1,half:1},
+      {k:'zip',pair:1,label:'Billing ZIP',half:1}
+    ]},
+    bank:{label:'Bank account',plural:'Bank accounts',short:'Banks',noun:'bank account',icon:'bank',nameLabel:'Name',namePh:'e.g. Chase checking',notesPh:'Branch, online banking PIN',fields:[
+      {k:'holder',label:'Account holder'},
+      {k:'acctType',pair:1,label:'Account type',choices:['Checking','Savings','Brokerage','Other'],half:1},
+      {k:'routing',label:'Routing number',mono:1,fmt:'d9',num:1,half:1},
+      {k:'account',label:'Account number',mono:1,mask:'last4',fmt:'d17',num:1},
+      {k:'swift',label:'SWIFT or IBAN',mono:1,upper:1}
+    ]},
+    identity:{label:'Identity',plural:'Identities',short:'IDs',noun:'identity',icon:'idcard',nameLabel:'Title',namePh:'e.g. Sam Rivera',notesPh:'Expiry dates, issuing state',fields:[
+      {k:'fullName',label:'Full name'},
+      {k:'dob',pair:1,label:'Date of birth',input:'date',half:1},
+      {k:'ssn',label:'Social Security number',mono:1,mask:'ssn',fmt:'ssn',num:1,half:1},
+      {k:'passport',label:'Passport number',mono:1,secret:1,upper:1,half:1},
+      {k:'license',label:'Driver’s license',mono:1,secret:1,upper:1,half:1},
+      {k:'phone',label:'Phone',input:'tel',half:1},
+      {k:'email',label:'Email',input:'email',half:1},
+      {k:'address',label:'Address',multi:1}
+    ]},
+    note:{label:'Secure note',plural:'Secure notes',short:'Notes',noun:'secure note',icon:'note',nameLabel:'Title',namePh:'e.g. Wi-Fi and alarm codes',notesPh:'Write anything you want kept private',fields:[]}
+  };
+  const TYPE_ORDER=['login','card','bank','identity','note'];
+  const typeOf=e=>TYPES[e.type]?e.type:'login';
+  const fv=(e,k)=>(e.fields&&e.fields[k])||'';
+  const digits=v=>(v||'').replace(/\D/g,'');
+  const last4=v=>digits(v).slice(-4);
+  function cardBrand(n){n=digits(n);if(/^4/.test(n))return 'Visa';if(/^(5[1-5]|2[2-7])/.test(n))return 'Mastercard';if(/^3[47]/.test(n))return 'American Express';if(/^6(011|5)/.test(n))return 'Discover';return '';}
+  const FMT={
+    card:v=>{const d=digits(v).slice(0,19);return /^3[47]/.test(d)?[d.slice(0,4),d.slice(4,10),d.slice(10,15)].filter(Boolean).join(' '):d.replace(/(.{4})(?=.)/g,'$1 ');},
+    exp:v=>{const d=digits(v).slice(0,4);return d.length>2?d.slice(0,2)+'/'+d.slice(2):d;},
+    ssn:v=>{const d=digits(v).slice(0,9);return [d.slice(0,3),d.slice(3,5),d.slice(5)].filter(Boolean).join('-');},
+    d4:v=>digits(v).slice(0,4), d8:v=>digits(v).slice(0,8), d9:v=>digits(v).slice(0,9), d17:v=>digits(v).slice(0,17)
+  };
+  const MASK={last4:v=>'\u2022\u2022\u2022\u2022 '+last4(v), ssn:v=>'\u2022\u2022\u2022-\u2022\u2022-'+last4(v)};
+  function fmtDate(v){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');if(!m)return v;return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});}
+  /* One line that tells items apart: shown under a name and in accordion headers. */
+  function summary(e){
+    switch(typeOf(e)){
+      case 'card':{const b=cardBrand(fv(e,'number')),l=last4(fv(e,'number'));return [b,l?'\u2022\u2022\u2022\u2022 '+l:''].filter(Boolean).join(' ')||fv(e,'holder')||'Payment card';}
+      case 'bank':{const l=last4(fv(e,'account'));return [fv(e,'acctType'),l?'\u2022\u2022\u2022\u2022 '+l:''].filter(Boolean).join(' ')||fv(e,'holder')||'Bank account';}
+      case 'identity':return fv(e,'fullName')||'Identity';
+      case 'note':return 'Secure note';
+      default:return e.user||'No username';
+    }
+  }
+  const glyphFor=e=>typeOf(e)==='login'?null:IC[TYPES[typeOf(e)].icon];
+
   /* ---------- view state ---------- */
   let view='all', openId=null, layout='grid';
   try{ if(localStorage.getItem('1key.layout')==='list') layout='list'; }catch(e){}
-  const gk=e=>e.subject.trim().toLowerCase();
+  const gk=e=>typeOf(e)+':'+e.subject.trim().toLowerCase();
   const byName=(a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'});
 
   function setView(v){
     view=v; closeSheet(true);
-    document.querySelectorAll('[data-view]').forEach(b=>{b.dataset.view===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');});
+    document.querySelectorAll('[data-view]').forEach(b=>{const on=b.classList.contains('tab')?(b.dataset.view==='archived')===(v==='archived'):b.dataset.view===v;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');});
     render(); window.scrollTo({top:0});
   }
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
@@ -230,47 +292,55 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
 
   function visibleGroups(){
     const q=$('q').value.trim().toLowerCase();
-    const hits=entries.filter(e=>(view==='archived'?e.archived:!e.archived)&&(!q||e.subject.toLowerCase().includes(q)||(e.user||'').toLowerCase().includes(q)||(e.notes||'').toLowerCase().includes(q)));
+    const inView=e=>view==='archived'?e.archived:(!e.archived&&(view==='all'||typeOf(e)===view));
+    const text=e=>[e.subject,e.user,e.notes,fv(e,'holder'),fv(e,'fullName'),fv(e,'acctType'),fv(e,'email'),typeOf(e)==='card'?cardBrand(fv(e,'number')):''].join(' ').toLowerCase();
+    const hits=entries.filter(e=>inView(e)&&(!q||text(e).includes(q)));
     const groups=new Map();
     hits.forEach(e=>{const k=gk(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e);});
-    return [...groups.entries()].map(([k,accts])=>({k,accts:accts.sort((a,b)=>Number(!!b.primary)-Number(!!a.primary)||byName(a.user||'',b.user||'')),name:accts[0].subject.trim()})).sort((a,b)=>byName(a.name,b.name));
+    return [...groups.entries()].map(([k,accts])=>({k,accts:accts.sort((a,b)=>Number(!!b.primary)-Number(!!a.primary)||byName(summary(a),summary(b))),name:accts[0].subject.trim(),type:typeOf(accts[0])})).sort((a,b)=>byName(a.name,b.name));
   }
 
   function render(){
     const q=$('q').value.trim().toLowerCase(), grid=$('grid'); grid.textContent='';
     grid.className='grid'+(layout==='list'?' list':'');
     document.querySelectorAll('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===layout));
-    const nAll=entries.filter(e=>!e.archived).length, nArch=entries.length-nAll;
+    const active=entries.filter(e=>!e.archived), nAll=active.length, nArch=entries.length-nAll;
     $('nAll').textContent=nAll||''; $('nArch').textContent=nArch||'';
-    $('viewTitle').textContent=view==='archived'?'Archived':'All accounts';
+    TYPE_ORDER.forEach(t=>{const c=active.filter(e=>typeOf(e)===t).length;$('n-'+t).textContent=c||'';});
+    $('viewTitle').textContent=view==='archived'?'Archived':view==='all'?'All items':TYPES[view].plural;
+    $('chips').classList.toggle('hidden',view==='archived');
     const groups=visibleGroups();
     const n=groups.reduce((s,g)=>s+g.accts.length,0);
-    $('count').textContent=n+(n===1?' account':' accounts');
+    $('count').textContent=n+(n===1?' item':' items');
 
     if(!groups.length){
       const box=el('div','empty');
       let msg;
-      if(q) msg='Nothing matches “'+$('q').value.trim()+'”. Search looks in names, usernames and notes.';
-      else if(view==='archived') msg='No archived accounts. Archive an account to keep it out of your main list without deleting it.';
-      else if(!entries.length) msg='Your vault is empty. Add the first account you want to keep here.';
-      else msg='Every account is archived. Open Archived to see them.';
+      const T=TYPES[view];
+      if(q) msg='Nothing matches “'+$('q').value.trim()+'”. Search looks in names, usernames, cardholder names and notes.';
+      else if(view==='archived') msg='Nothing is archived. Archive an item to keep it out of your main list without deleting it.';
+      else if(!entries.length) msg='Your vault is empty. Add a login, card, bank account, identity or note to get started.';
+      else if(T&&!entries.some(e=>typeOf(e)===view)) msg='No '+T.plural.toLowerCase()+' yet.';
+      else if(T) msg='Every '+T.noun+' is archived. Open Archived to see them.';
+      else msg='Everything is archived. Open Archived to see it.';
       box.appendChild(el('p',null,msg));
-      if(!q&&view==='all'&&!entries.length){const b=textBtn('','Add account',()=>openDlg());b.insertAdjacentHTML('afterbegin',IC.plus);box.appendChild(b);}
+      if(!q&&view!=='archived'&&(!entries.length||(TYPES[view]&&!entries.some(e=>typeOf(e)===view)))){const b=textBtn('',TYPES[view]?'Add '+TYPES[view].noun:'Add item',()=>openDlg());b.insertAdjacentHTML('afterbegin',IC.plus);box.appendChild(b);}
       grid.appendChild(box);
     }
     groups.forEach(g=>{
       const t=el('button','tile'); t.type='button'; t.dataset.k=g.k;
       if(view==='archived') t.classList.add('arch');
-      t.setAttribute('aria-label',g.name+(g.accts.length>1?', '+g.accts.length+' accounts':''));
-      t.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(t,c)));
+      t.setAttribute('aria-label',g.name+', '+TYPES[g.type].label+(g.accts.length>1?', '+g.accts.length+' items':''));
+      t.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(t,c),glyphFor(g.accts[0])));
       const tx=el('span','tx');
       tx.appendChild(el('span','nm',g.name));
-      tx.appendChild(el('span','sub',g.accts.length>1?g.accts.length+' accounts':(g.accts[0].user||'No username')));
+      tx.appendChild(el('span','sub',g.accts.length>1?g.accts.length+' '+(g.type==='login'?'accounts':'items'):summary(g.accts[0])));
       t.appendChild(tx);
       const meta=el('span','meta');
+      if(g.type!=='login'&&!TYPES[view]){const c=el('span','chip kind');c.innerHTML=IC[TYPES[g.type].icon];c.title=TYPES[g.type].label;meta.appendChild(c);}
       if(g.accts.length>1){const c=el('span','chip count');c.innerHTML=IC.user;c.append(String(g.accts.length));meta.appendChild(c);}
       t.appendChild(meta);
-      if(q&&!g.k.includes(q)){const m=g.accts.some(a=>(a.user||'').toLowerCase().includes(q))?'Username match':'Notes match';t.appendChild(el('span','chip found',m));}
+      if(q&&!g.name.toLowerCase().includes(q)){const m=g.accts.some(a=>(a.user||'').toLowerCase().includes(q))?'Username match':'Details match';t.appendChild(el('span','chip found',m));}
       const chev=el('span','chev');chev.innerHTML=IC.chev;t.appendChild(chev);
       t.onclick=()=>openSheet(g.k);
       grid.appendChild(t);
@@ -282,32 +352,58 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function field(label,value,opts={}){
     const row=el('div','row'); row.appendChild(el('div','k',label));
     const v=el('div','v');
-    const val=el('div','val'+(opts.notes?' notes':''));
-    let shown=!opts.secret;
-    const draw=()=>{val.classList.toggle('none',!value);val.classList.toggle('mask',!!value&&!shown);val.textContent=value?(shown?value:'\u2022'.repeat(Math.min(value.length,16))):'None';};
+    const val=el('div','val'+(opts.notes?' notes':'')+(opts.plain?' plain':''));
+    let shown=!(opts.secret||opts.mask);
+    const hidden=()=>opts.mask?MASK[opts.mask](value):'\u2022'.repeat(Math.min(value.length,opts.notes?12:10));
+    const draw=()=>{val.classList.toggle('none',!value);val.classList.toggle('mask',!!value&&!shown&&!opts.mask);val.textContent=value?(shown?(opts.show?opts.show(value):value):hidden()):'None';};
     draw(); v.appendChild(val);
-    if(!opts.notes&&value){
-      if(opts.secret){const s=iconBtn('eye','Show '+label.toLowerCase(),()=>{shown=!shown;s.innerHTML=IC[shown?'eyeOff':'eye'];const l=(shown?'Hide ':'Show ')+label.toLowerCase();s.setAttribute('aria-label',l);s.title=l;draw();});v.appendChild(s);}
-      v.appendChild(iconBtn('copy','Copy '+label.toLowerCase(),async()=>{try{await navigator.clipboard.writeText(value);toast(label+' copied');}catch(e){toast('Copy is blocked. Use Show instead.');}}));
+    if(value&&(!opts.notes||opts.secret)){
+      if(opts.secret||opts.mask){const s=iconBtn('eye','Show '+label.toLowerCase(),()=>{shown=!shown;s.innerHTML=IC[shown?'eyeOff':'eye'];const l=(shown?'Hide ':'Show ')+label.toLowerCase();s.setAttribute('aria-label',l);s.title=l;draw();});v.appendChild(s);}
+      const out=opts.copy==='digits'?digits(value):value;
+      v.appendChild(iconBtn('copy','Copy '+label.toLowerCase(),async()=>{try{await navigator.clipboard.writeText(out);toast(label+' copied');}catch(e){toast('Copy is blocked. Use Show instead.');}}));
     }
     row.appendChild(v); return row;
   }
 
+  /* A card picture at the top of a payment card: brand, last four digits, holder and expiry. */
+  function cardFace(e){
+    const f=el('div','cardface'); f.setAttribute('aria-hidden','true');
+    paint(f,e.color?colorsFor(e.color):monoColors(e.subject));
+    const top=el('div','cf-top'); top.appendChild(el('span','cf-chip')); top.appendChild(el('span','cf-brand',cardBrand(fv(e,'number'))||e.subject));
+    const l=last4(fv(e,'number'));
+    const num=el('div','cf-num',l?'\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 '+l:'\u2022\u2022\u2022\u2022');
+    const bot=el('div','cf-bot'); bot.appendChild(el('span',null,fv(e,'holder')||'\u00a0')); bot.appendChild(el('span','cf-exp',fv(e,'exp')));
+    f.append(top,num,bot); return f;
+  }
+
   function acctBody(e,peers){
-    const frag=document.createDocumentFragment();
-    frag.appendChild(field('Username',e.user));
-    frag.appendChild(field('Password',e.pass,{secret:true}));
-    if(e.notes) frag.appendChild(field('Notes',e.notes,{notes:true}));
+    const frag=document.createDocumentFragment(), t=typeOf(e);
+    if(t==='login'){
+      frag.appendChild(field('Username',e.user));
+      frag.appendChild(field('Password',e.pass,{secret:true}));
+    }else{
+      if(t==='card'&&fv(e,'number')) frag.appendChild(cardFace(e));
+      const grid=el('div','fgrid'); let any=false;
+      TYPES[t].fields.forEach(f=>{
+        const value=fv(e,f.k); if(!value) return; any=true;
+        const r=field(f.label,value,{secret:f.secret,mask:f.mask,copy:f.copy,notes:f.multi,plain:!f.mono,show:f.input==='date'?fmtDate:null});
+        if(f.pair) r.classList.add('half');
+        grid.appendChild(r);
+      });
+      if(any) frag.appendChild(grid);
+    }
+    if(t==='note') frag.appendChild(field('Note',e.notes,{notes:true,secret:true}));
+    else if(e.notes) frag.appendChild(field('Notes',e.notes,{notes:true}));
     const a=el('div','actions');
     if(peers?.length>1){
-      const primary=iconBtn('bookmark',e.primary?'Clear primary account':'Set as primary account',async()=>{
+      const primary=iconBtn('bookmark',e.primary?'Clear primary':'Set as primary',async()=>{
         const selected=!e.primary;
         peers.forEach(account=>account.primary=selected&&account.id===e.id);
         openAcct=selected?e.id:false;
         const saved=await persist();
         if(!saved) openAcct=null;
         render();
-        if(saved) toast(selected?'Primary account updated':'Primary account cleared');
+        if(saved) toast(selected?'Primary updated':'Primary cleared');
       });
       primary.classList.add('bookmark');
       primary.classList.toggle('is-primary',!!e.primary);
@@ -315,9 +411,9 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       a.appendChild(primary);
     }
     a.appendChild(textBtn('ghost sm','Edit',()=>openDlg(e)));
-    a.appendChild(textBtn('ghost sm',e.archived?'Restore':'Archive',async()=>{e.archived=!e.archived;await persist();render();toast(e.archived?'Account archived':'Account restored');}));
+    a.appendChild(textBtn('ghost sm',e.archived?'Restore':'Archive',async()=>{e.archived=!e.archived;await persist();render();toast(e.archived?'Archived':'Restored');}));
     const del=textBtn('danger sm','Delete',async()=>{
-      if(del.dataset.sure){entries=entries.filter(x=>x.id!==e.id);await persist();render();toast('Account deleted');}
+      if(del.dataset.sure){entries=entries.filter(x=>x.id!==e.id);await persist();render();toast('Deleted');}
       else{del.dataset.sure=1;del.classList.add('sure');del.textContent='Confirm delete';setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove('sure');del.textContent='Delete';}},4000);}
     });
     a.appendChild(del); frag.appendChild(a); return frag;
@@ -337,8 +433,9 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     accts.forEach(e=>{
       const item=el('section','acc'), hid='acc-h-'+e.id, bid='acc-b-'+e.id;
       const h=el('button','acc-h'); h.type='button'; h.id=hid; h.setAttribute('aria-controls',bid);
-      const ic=el('span','acc-av',(e.user||'?').trim()[0]?.toUpperCase()||'?'); ic.setAttribute('aria-hidden','true');
-      const tx=el('span','acc-t'); tx.appendChild(el('span','acc-u',e.user||'No username'));
+      const label=summary(e);
+      const ic=el('span','acc-av',label.replace(/[^\p{L}\p{N}]/gu,'')[0]?.toUpperCase()||'?'); ic.setAttribute('aria-hidden','true');
+      const tx=el('span','acc-t'); tx.appendChild(el('span','acc-u',label));
       h.append(ic,tx);
       if(e.archived) h.appendChild(el('span','tag','Archived'));
       const ch=el('span','acc-chev'); ch.innerHTML=IC.chev; h.appendChild(ch);
@@ -374,15 +471,15 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     sheet.textContent='';
     sheet.appendChild(el('div','grab'));
     const h=el('div','ph');
-    h.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(h,c)));
+    h.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(h,c),glyphFor(g.accts[0])));
     const t=el('div','t'); const h3=el('h3',null,g.name); h3.id='sheetTitle'; t.appendChild(h3);
-    t.appendChild(el('p',null,g.accts.length>1?g.accts.length+' accounts':(g.accts[0].archived?'Archived':'1 account')));
+    t.appendChild(el('p',null,g.accts.length>1?g.accts.length+' '+TYPES[g.type].plural.toLowerCase():(g.accts[0].archived?'Archived':TYPES[g.type].label)));
     h.appendChild(t);
     h.appendChild(Object.assign(iconBtn('close','Close',()=>closeSheet()),{className:'icon close'}));
     sheet.appendChild(h);
     const b=el('div','pb');
     b.appendChild(g.accts.length>1?accordion(g.accts):acctBlock(g.accts[0]));
-    if(view==='all'){const add=textBtn('ghost addmore','Add another account here',()=>openDlg(null,g.name,{icon:groupIcon(g),color:groupColor(g)}));add.insertAdjacentHTML('afterbegin',IC.plus);b.appendChild(add);}
+    if(view!=='archived'&&g.type!=='note'){const add=textBtn('ghost addmore','Add another '+TYPES[g.type].noun+' here',()=>openDlg(null,g.name,{icon:groupIcon(g),color:groupColor(g),type:g.type}));add.insertAdjacentHTML('afterbegin',IC.plus);b.appendChild(add);}
     sheet.appendChild(b); b.scrollTop=scrollTop;
   }
 
@@ -420,13 +517,56 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   /* ---------- add / edit ---------- */
   let editing=null, passSuggestion='';
   function refreshPassSuggestion(){
-    passSuggestion=!editing&&!$('f-pass').value?generate(20,true):'';
+    passSuggestion=!editing&&formType==='login'&&!$('f-pass').value?generate(20,true):'';
     $('passSuggestionText').textContent=passSuggestion;
     $('passSuggestion').classList.toggle('hidden',!passSuggestion);
   }
+  /* Type picker + the fields for the chosen type. */
+  let formType='login';
+  const typePicker=$('f-types');
+  TYPE_ORDER.forEach(t=>{
+    const b=el('button','typebtn'); b.type='button'; b.dataset.type=t; b.setAttribute('role','radio');
+    b.innerHTML=IC[TYPES[t].icon]; b.append(TYPES[t].short||TYPES[t].plural);
+    b.onclick=()=>setFormType(t,true); typePicker.appendChild(b);
+  });
+  typePicker.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    const i=TYPE_ORDER.indexOf(formType)+(e.key==='ArrowRight'?1:-1), t=TYPE_ORDER[(i+TYPE_ORDER.length)%TYPE_ORDER.length];
+    e.preventDefault(); setFormType(t,true); typePicker.querySelector('[data-type="'+t+'"]').focus();
+  });
+  function buildExtra(t,src){
+    const box=$('f-extra'); box.textContent='';
+    TYPES[t].fields.forEach(f=>{
+      const w=el('div','fld'+(f.half?' half':'')), id='x-'+f.k;
+      const lb=el('label',null,f.label); lb.htmlFor=id; w.appendChild(lb);
+      let inp;
+      if(f.choices){inp=el('select');inp.appendChild(Object.assign(el('option',null,'Choose…'),{value:''}));f.choices.forEach(c=>inp.appendChild(Object.assign(el('option',null,c),{value:c})));}
+      else if(f.multi){inp=el('textarea');inp.rows=3;}
+      else{inp=el('input');inp.type=f.input||'text';}
+      inp.id=id; inp.autocomplete='off'; inp.spellcheck=false;
+      if(f.ph) inp.placeholder=f.ph;
+      if(f.num) inp.inputMode='numeric';
+      if(f.mono) inp.classList.add('mono');
+      if(f.upper) inp.autocapitalize='characters';
+      inp.value=(src&&src[f.k])||'';
+      if(f.fmt) inp.addEventListener('input',()=>{inp.value=FMT[f.fmt](inp.value);inp.setCustomValidity('');});
+      if(f.upper) inp.addEventListener('input',()=>{const p=inp.selectionStart;inp.value=inp.value.toUpperCase();inp.setSelectionRange(p,p);});
+      w.appendChild(inp); box.appendChild(w);
+    });
+  }
+  function setFormType(t,keepValues){
+    const T=TYPES[t], prev=formType; formType=t;
+    typePicker.querySelectorAll('.typebtn').forEach(b=>{const on=b.dataset.type===t;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;});
+    $('dlgTitle').textContent=(editing?'Edit ':'Add ')+T.noun;
+    $('f-subjectLabel').textContent=T.nameLabel; $('f-subject').placeholder=T.namePh;
+    $('f-login').classList.toggle('hidden',t!=='login');
+    $('f-notesLabel').textContent=t==='note'?'Note':'Notes';
+    $('f-notes').placeholder=T.notesPh; $('f-notes').rows=t==='note'?8:3; $('f-notes').classList.toggle('big',t==='note');
+    if(!keepValues||prev!==t) buildExtra(t,editing&&typeOf(editing)===t?editing.fields:null);
+    refreshPassSuggestion(); dupCheck(); refreshNameSuggestion(); drawPreview();
+  }
   function openDlg(e,subject,look){
     editing=e||null;
-    $('dlgTitle').textContent=e?'Edit account':'Add account';
     $('f-subject').value=e?e.subject:(subject||''); $('f-user').value=e?e.user:'';
     refreshNameSuggestion();
     const src=e||look||{};
@@ -434,20 +574,22 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     $('f-icon').setCustomValidity(''); $('f-color').setCustomValidity('');
     syncPicker(); drawPreview();
     $('f-pass').value=e?e.pass:''; $('f-notes').value=e?e.notes:'';
-    refreshPassSuggestion();
-    dupCheck(); $('dlg').showModal();
-    if(matchMedia('(min-width:861px)').matches)(subject&&!e?$('f-user'):$('f-subject')).focus();
+    typePicker.classList.toggle('hidden',!!e);
+    setFormType(e?typeOf(e):(look?.type||(TYPES[view]?view:'login')));
+    $('dlg').showModal();
+    if(matchMedia('(min-width:861px)').matches)(subject&&!e?($('f-login').classList.contains('hidden')?$('f-extra').querySelector('input,select,textarea')||$('f-notes'):$('f-user')):$('f-subject')).focus();
   }
   function dupCheck(){
-    const k=$('f-subject').value.trim().toLowerCase(), n=$('dupNote');
+    const k=$('f-subject').value.trim()?formType+':'+$('f-subject').value.trim().toLowerCase():'', n=$('dupNote');
     const c=k?entries.filter(x=>x!==editing&&gk(x)===k).length:0;
     n.classList.toggle('hidden',!c);
-    if(c) n.textContent='You already have '+(c===1?'an account':c+' accounts')+' here. This one will be grouped with '+(c===1?'it':'them')+', so use the username to tell them apart.';
+    const T=TYPES[formType];
+    if(c) n.textContent='You already have '+(c===1?'a '+T.noun:c+' '+T.plural.toLowerCase())+' with this name. This one will be grouped with '+(c===1?'it':'them')+'.';
   }
   function nameCompletion(){
     const value=$('f-subject').value;
     if(!value) return '';
-    return [...new Set(entries.map(x=>x.subject.trim()).filter(Boolean))]
+    return [...new Set(entries.filter(x=>typeOf(x)===formType).map(x=>x.subject.trim()).filter(Boolean))]
       .sort(byName)
       .find(name=>name.length>value.length&&name.toLowerCase().startsWith(value.toLowerCase()))||'';
   }
@@ -476,7 +618,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function syncPicker(){const c=normalizeHex($('f-color').value);$('f-colorpick').value=c||'#2a2b30';$('f-colorclear').classList.toggle('hidden',!$('f-color').value);}
   function drawPreview(){
     const box=$('f-preview'), icon=normalizeIcon($('f-icon').value)||'', color=normalizeHex($('f-color').value)||'';
-    const m=iconMark($('f-subject').value.trim()||'?',icon,color,c=>paint(box,c));
+    const m=iconMark($('f-subject').value.trim()||'?',icon,color,c=>paint(box,c),formType==='login'?null:IC[TYPES[formType].icon]);
     box.textContent=''; box.appendChild(m);
     if(icon&&iconState.get(icon)!==true) loadIcon(icon).then(ok=>{if(normalizeIcon($('f-icon').value)===icon)$('f-iconNote').textContent=ok?'':'That image didn’t load. Check that the link points straight to an image.';});
     else $('f-iconNote').textContent='';
@@ -494,18 +636,23 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const icon=normalizeIcon($('f-icon').value), color=normalizeHex($('f-color').value);
     if(icon===null){$('f-icon').setCustomValidity('Use an https:// link to an image, or a data:image URL.');$('f-icon').reportValidity();return;}
     if(color===null){$('f-color').setCustomValidity('Use a hex color such as #24292f.');$('f-color').reportValidity();return;}
-    const data={subject:$('f-subject').value.trim(),icon,color,user:$('f-user').value.trim(),pass:$('f-pass').value,notes:$('f-notes').value.trim()};
+    const t=editing?typeOf(editing):formType;
+    const exp=$('x-exp');
+    if(exp&&exp.value){const m=+exp.value.slice(0,2);if(exp.value.length!==5||m<1||m>12){exp.setCustomValidity('Use MM/YY, such as 08/29.');exp.reportValidity();return;}}
+    const data={type:t,subject:$('f-subject').value.trim(),icon,color,notes:$('f-notes').value.trim()};
+    if(t==='login'){data.user=$('f-user').value.trim();data.pass=$('f-pass').value;}
+    else{data.fields={};TYPES[t].fields.forEach(f=>{const v=$('x-'+f.k).value.trim();if(v)data.fields[f.k]=v;});}
     if(!data.subject) return;
     if(editing) Object.assign(editing,data);
     else{ editing={id:crypto.randomUUID(),...data}; entries.push(editing); }
-    const nameKey=data.subject.trim().toLowerCase();
-    entries.filter(account=>account.subject.trim().toLowerCase()===nameKey).forEach(account=>{
+    const nameKey=gk(editing);
+    entries.filter(account=>gk(account)===nameKey).forEach(account=>{
       account.icon=data.icon;
       account.color=data.color;
     });
     $('dlg').close();
-    const target=editing.archived?'archived':'all';
+    const target=editing.archived?'archived':(view==='all'||view===t?view:'all');
     if(view!==target) setView(target);
-    openId=gk(editing); openAcct=editing.id; $('q').value=''; await persist(); render(); openSheet(openId); toast('Account saved');
+    openId=gk(editing); openAcct=editing.id; $('q').value=''; await persist(); render(); openSheet(openId); toast(TYPES[t].label+' saved');
   });
 })();
