@@ -140,10 +140,10 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const fresh=!remote;
     $('lockTitle').textContent=fresh?'Create your vault':'Unlock your vault';
     $('lockSub').textContent=fresh?'Choose a master password. It encrypts your vault before anything leaves this device, and it can’t be recovered if you forget it.':'Signed in as '+(user.email||'')+'.';
-    $('lockBtn').textContent=fresh?'Create vault':'Unlock';
+    setLabel($('lockBtn'),fresh?'Create vault':'Unlock',fresh?'check':'unlock');
     $('mpLabel').textContent=fresh?'New master password':'Master password';
     $('confirmWrap').classList.toggle('hidden',!fresh); $('mp2').required=fresh;
-    $('mp').autocomplete=fresh?'new-password':'current-password';
+    $('mp').autocomplete='off';
     const em=user.email||''; $('who').textContent=em; $('avatar').textContent=(em[0]||'?').toUpperCase();
     show('lock'); $('mp').focus();
   });
@@ -152,7 +152,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   $('lockForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const pw=$('mp').value, err=$('lockErr'), fresh=!remote; err.textContent='';
-    const btn=$('lockBtn'), label=btn.textContent; btn.disabled=true;
+    const btn=$('lockBtn'), label=btn.innerHTML; btn.disabled=true;
     btn.innerHTML='<span class="spin" aria-hidden="true"></span>'+(fresh?'Creating vault…':'Unlocking…');
     try{
       if(fresh){
@@ -173,7 +173,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       }
       $('mp').value=$('mp2').value='';
       showVault();
-    }finally{btn.disabled=false;btn.textContent=label;}
+    }finally{btn.disabled=false;btn.innerHTML=label;}
   });
 
   function showVault(){ show('vault'); $('q').value=''; openId=null; render(); if(matchMedia('(min-width:861px)').matches) $('q').focus(); resetIdle(); }
@@ -199,10 +199,28 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     bank:SV+'<path d="M3 9.5 12 4l9 5.5M4.5 10v8M9.5 10v8M14.5 10v8M19.5 10v8M3 20.5h18"/></svg>',
     idcard:SV+'<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><circle cx="8.5" cy="11" r="2.3"/><path d="M5 16.5c.6-1.7 2-2.6 3.5-2.6s2.9.9 3.5 2.6M14.5 10h4M14.5 13.5h3"/></svg>',
     check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+    edit:SV+'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+    archive:SV+'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>',
+    restore:SV+'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/></svg>',
+    trash:SV+'<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>',
+    x:SV+'<path d="M6 6l12 12M18 6 6 18"/></svg>',
+    xcircle:SV+'<circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></svg>',
+    folder:SV+'<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></svg>',
+    folderPlus:SV+'<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M12 10.5v5M9.5 13h5"/></svg>',
+    folderOut:SV+'<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M9.5 13h5"/></svg>',
+    image:SV+'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>',
+    unlock:SV+'<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.7-1.5"/></svg>',
+    wand:SV+'<path d="m4 20 10-10M15 4v3M13.5 5.5h3M19 9v3M17.5 10.5h3M9 3v2M8 4h2"/></svg>',
+    sortAsc:SV+'<path d="M7 4v16M4 17l3 3 3-3M13 6h4M13 11h6M13 16h8"/></svg>',
+    sortDesc:SV+'<path d="M7 4v16M4 17l3 3 3-3M13 6h8M13 11h6M13 16h4"/></svg>',
+    stack:SV+'<path d="M12 4 3 8.5l9 4.5 9-4.5zM3 13l9 4.5 9-4.5"/></svg>',
+    selectAll:SV+'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16 9.5"/></svg>',
     plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
   };
   function iconBtn(icon,label,onclick){const b=el('button','icon');b.type='button';b.innerHTML=IC[icon];b.setAttribute('aria-label',label);b.title=label;b.onclick=onclick;return b;}
-  function textBtn(cls,label,onclick){const b=el('button','btn '+cls,label);b.type='button';b.onclick=onclick;return b;}
+  /* Every button has an icon and a label; setLabel changes the label without losing the icon. */
+  function textBtn(cls,label,onclick,icon){const b=el('button','btn '+cls);b.type='button';if(icon)b.innerHTML=IC[icon];b.appendChild(el('span',null,label));b.onclick=onclick;return b;}
+  function setLabel(b,label,icon){if(icon)b.innerHTML=IC[icon]+'<span></span>';let sp=b.querySelector('span:not(.fcount)');if(!sp){sp=el('span');b.appendChild(sp);}sp.textContent=label;}
 
   /* Monogram fallback: colour derived from the name so it stays stable. */
   const PALETTE=['#e5484d','#3e63dd','#12a594','#8e4ec6','#e5631a','#0b84e0','#d6409f','#2f9e64','#5b5bd6','#a1449f','#6e56cf','#0e7c86','#d1344f','#4b6bfb'];
@@ -279,12 +297,6 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const sets=sym?SETS:SETS.slice(0,3), pool=sets.join('');
     for(;;){let s='';for(let i=0;i<len;i++)s+=pool[randInt(pool.length)];if(sets.every(set=>[...set].some(c=>s.includes(c))))return s;}
   }
-  function genPaint(){const n=+$('genLen').value;$('genLenOut').textContent=n;$('genOut').textContent=generate(n,$('genSym').checked);}
-  function openGen(){genPaint();$('gen').showModal();}
-  $('genBtnM').onclick=openGen;
-  $('genLen').oninput=genPaint; $('genSym').onchange=genPaint; $('genNew').onclick=genPaint;
-  $('closeGen').onclick=()=>$('gen').close();
-  $('genCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('genOut').textContent);toast('Password copied');}catch(e){toast('Copy is blocked. Select the password and copy it instead.');}};
 
   /* ---------- item types ----------
      Every item has a type. Items saved before types existed have none and count as logins.
@@ -338,10 +350,15 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   const gk=e=>typeOf(e)+':'+e.subject.trim().toLowerCase();
   const byName=(a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'});
 
+  const folderOf=v=>v.startsWith('folder:')?v.slice(7):null;
+  function paintNavCurrent(){
+    document.querySelectorAll('[data-view]').forEach(b=>{b.dataset.view===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');});
+    folderOf(view)?$('foldersBtnM').setAttribute('aria-current','page'):$('foldersBtnM').removeAttribute('aria-current');
+  }
   function setView(v){
     view=v; closeSheet(true); picked.clear(); if(filterOpen()) setFilterOpen(false);
-    document.querySelectorAll('[data-view]').forEach(b=>{const on=b.classList.contains('tab')?(b.dataset.view==='archived')===(v==='archived'):b.dataset.view===v;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');});
-    render(); window.scrollTo({top:0});
+    paintNavCurrent();
+    render(); window.scrollTo({top:0}); document.querySelector('.scroll')?.scrollTo({top:0});
   }
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
   $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt.types.clear();if(b.dataset.type)filt.types.add(b.dataset.type);render();if(filterOpen())buildFilter();});
@@ -356,13 +373,14 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     {k:'nopass',label:'No password',test:e=>typeOf(e)==='login'&&!e.pass},
     {k:'nouser',label:'No username',test:e=>typeOf(e)==='login'&&!e.user},
     {k:'notes',label:'Has notes',test:e=>!!(e.notes||'').trim()},
-    {k:'noicon',label:'No icon',test:e=>!e.icon}
+    {k:'noicon',label:'No icon',test:e=>!entries.some(a=>gk(a)===gk(e)&&a.icon)}
   ];
-  const SORTS=[['az','Name A–Z'],['za','Name Z–A'],['most','Most items']];
-  const filterable=()=>view==='all'||view==='archived';
+  const SORTS=[['az','Name A–Z','sortAsc'],['za','Name Z–A','sortDesc'],['most','Most items','stack']];
+  const filterable=()=>view==='all'||view==='archived'||view.startsWith('folder:');
   const filtering=()=>filterable()&&(filt.types.size>0||filt.flags.size>0);
   const filterCount=()=>filt.types.size+filt.flags.size+(filt.sort!=='az'?1:0);
   function countReuse(){reuse=new Map();entries.forEach(e=>{if(typeOf(e)==='login'&&e.pass)reuse.set(e.pass,(reuse.get(e.pass)||0)+1);});}
+  function inCurrentView(e){const fo=folderOf(view);return view==='archived'?!!e.archived:(!e.archived&&(!fo||e.folder===fo));}
   function passFilter(e){
     if(!filterable()) return true;
     if(filt.types.size&&!filt.types.has(typeOf(e))) return false;
@@ -373,7 +391,8 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
 
   function visibleGroups(){
     const q=$('q').value.trim().toLowerCase();
-    const inView=e=>view==='archived'?e.archived:(!e.archived&&(view==='all'||typeOf(e)===view));
+    const fo=folderOf(view);
+    const inView=e=>view==='archived'?e.archived:(!e.archived&&(view==='all'||(fo?e.folder===fo:typeOf(e)===view)));
     const text=e=>[e.subject,e.user,e.notes,fv(e,'holder'),fv(e,'acctType'),typeOf(e)==='card'?cardBrand(fv(e,'number')):''].join(' ').toLowerCase();
     countReuse();
     const hits=entries.filter(e=>inView(e)&&passFilter(e)&&(!q||text(e).includes(q)));
@@ -389,11 +408,14 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     document.querySelectorAll('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===layout));
     const active=entries.filter(e=>!e.archived), nAll=active.length, nArch=entries.length-nAll;
     $('nAll').textContent=nAll||''; $('nArch').textContent=nArch||'';
-    $('viewTitle').textContent=view==='archived'?'Archived':view==='all'?'All items':TYPES[view].plural;
+    const fo=folderOf(view);
+    $('viewTitle').textContent=view==='archived'?'Archived':view==='all'?'All items':fo?fo:TYPES[view].plural;
+    $('folderRename').classList.toggle('hidden',!fo); $('folderDelete').classList.toggle('hidden',!fo);
+    renderFolders();
     $('chips').querySelectorAll('button').forEach(b=>{const t=b.dataset.type;b.setAttribute('aria-pressed',t?filt.types.size===1&&filt.types.has(t):!filt.types.size);});
     const groups=visibleGroups();
     const n=groups.reduce((s,g)=>s+g.accts.length,0);
-    const total=filtering()?entries.filter(e=>view==='archived'?e.archived:!e.archived).length:null;
+    const total=filtering()?entries.filter(inCurrentView).length:null;
     $('count').textContent=total!==null?n+' of '+total+' items':n+(n===1?' item':' items');
     paintFilterBar();
 
@@ -409,8 +431,8 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       else if(T) msg='Every '+T.noun+' is archived. Open Archived to see them.';
       else msg='Everything is archived. Open Archived to see it.';
       box.appendChild(el('p',null,msg));
-      if(filtering()){const b=textBtn('ghost','Clear filters',()=>{clearFilters();render();});box.appendChild(b);}
-      if(!q&&view!=='archived'&&(!entries.length||(TYPES[view]&&!entries.some(e=>typeOf(e)===view)))){const b=textBtn('',TYPES[view]?'Add '+TYPES[view].noun:'Add item',()=>openDlg());b.insertAdjacentHTML('afterbegin',IC.plus);box.appendChild(b);}
+      if(filtering()){const b=textBtn('ghost','Clear filters',()=>{clearFilters();render();},'xcircle');box.appendChild(b);}
+      if(!q&&view!=='archived'&&(!entries.length||(TYPES[view]&&!entries.some(e=>typeOf(e)===view)))){const b=textBtn('',TYPES[view]?'Add '+TYPES[view].noun:'Add item',()=>openDlg(),'plus');box.appendChild(b);}
       grid.appendChild(box);
     }
     groups.forEach(g=>{
@@ -455,12 +477,12 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       if(filt.sort!=='az') pills.push([SORTS.find(x=>x[0]===filt.sort)[1],()=>{filt.sort='az';}]);
     }
     pills.forEach(([label,off])=>{const b=el('button','af');b.type='button';b.append(label);b.insertAdjacentHTML('beforeend',IC.close);b.setAttribute('aria-label','Remove filter: '+label);b.onclick=()=>{off();render();if(filterOpen())buildFilter();};bar.appendChild(b);});
-    if(pills.length>1){const c=el('button','af-clear','Clear all');c.type='button';c.onclick=()=>{clearFilters();render();if(filterOpen())buildFilter();};bar.appendChild(c);}
+    if(pills.length>1){const c=el('button','af-clear');c.innerHTML=IC.xcircle;c.appendChild(el('span',null,'Clear all'));c.type='button';c.onclick=()=>{clearFilters();render();if(filterOpen())buildFilter();};bar.appendChild(c);}
     bar.classList.toggle('hidden',!pills.length);
   }
   const filterOpen=()=>!$('filterPop').classList.contains('hidden');
   function buildFilter(){
-    const active=entries.filter(e=>view==='archived'?e.archived:!e.archived);
+    const active=entries.filter(inCurrentView);
     const T=$('fpTypes'); T.textContent='';
     TYPE_ORDER.forEach(t=>{
       const b=el('button','fp-opt'); b.type='button'; b.innerHTML=IC[TYPES[t].icon]; b.append(TYPES[t].short||TYPES[t].plural);
@@ -473,11 +495,12 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     FLAGS.forEach(f=>{
       const l=el('label','fp-check'), c=el('input'); c.type='checkbox'; c.checked=filt.flags.has(f.k);
       c.onchange=()=>{c.checked?filt.flags.add(f.k):filt.flags.delete(f.k);render();};
-      l.append(c,f.label); l.appendChild(el('span','n',String(active.filter(f.test).length))); F.appendChild(l);
+      const tiles=new Set(active.filter(f.test).map(gk)).size;
+      l.append(c,f.label); l.appendChild(el('span','n',String(tiles))); l.title=tiles===1?'1 tile':tiles+' tiles'; F.appendChild(l);
     });
     const S=$('fpSort'); S.textContent=''; S.setAttribute('role','radiogroup'); S.setAttribute('aria-label','Sort');
-    SORTS.forEach(([k,label])=>{
-      const b=el('button','fp-opt',label); b.type='button'; b.setAttribute('role','radio'); b.setAttribute('aria-checked',filt.sort===k);
+    SORTS.forEach(([k,label,icon])=>{
+      const b=el('button','fp-opt'); b.innerHTML=IC[icon]; b.append(label); b.type='button'; b.setAttribute('role','radio'); b.setAttribute('aria-checked',filt.sort===k);
       b.onclick=()=>{filt.sort=k;render();buildFilter();};
       S.appendChild(b);
     });
@@ -501,7 +524,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function setSelecting(on){
     selecting=on; picked.clear();
     document.body.classList.toggle('selecting',on);
-    $('selectBtn').setAttribute('aria-pressed',on); $('selectBtn').innerHTML=(on?IC.close:SELECT_ICON)+'<span>'+(on?'Cancel':'Select')+'</span>';
+    $('selectBtn').setAttribute('aria-pressed',on); $('selectBtn').setAttribute('aria-label',on?'Cancel selecting':'Select'); $('selectBtn').innerHTML=(on?IC.close:SELECT_ICON)+'<span>'+(on?'Cancel':'Select')+'</span>';
     $('bulkbar').classList.toggle('hidden',!on);
     if(on) closeSheet(true);
     resetBulkDelete(); render();
@@ -510,12 +533,13 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const vis=new Set(visibleIds()); [...picked].forEach(id=>{if(!vis.has(id))picked.delete(id);});
     const n=picked.size;
     $('bulkCount').textContent=n+' selected';
-    $('bulkAll').textContent=n&&n===vis.size?'Select none':'Select all';
-    $('bulkArchive').textContent=view==='archived'?'Restore':'Archive';
-    ['bulkArchive','bulkDelete'].forEach(id=>$(id).disabled=!n);
+    setLabel($('bulkAll'),n&&n===vis.size?'Select none':'Select all',n&&n===vis.size?'xcircle':'selectAll');
+    setLabel($('bulkArchive'),view==='archived'?'Restore':'Archive',view==='archived'?'restore':'archive');
+    $('bulkFolder').classList.toggle('hidden',view==='archived');
+    ['bulkArchive','bulkDelete','bulkFolder'].forEach(id=>$(id).disabled=!n);
     if(!n) resetBulkDelete();
   }
-  function resetBulkDelete(){const b=$('bulkDelete');delete b.dataset.sure;b.classList.remove('sure');b.textContent='Delete';}
+  function resetBulkDelete(){const b=$('bulkDelete');delete b.dataset.sure;b.classList.remove('sure');setLabel(b,'Delete');}
   $('selectBtn').onclick=()=>setSelecting(!selecting);
   $('bulkDone').onclick=()=>setSelecting(false);
   $('bulkAll').onclick=()=>{const ids=visibleIds();if(picked.size===ids.length)picked.clear();else ids.forEach(id=>picked.add(id));render();};
@@ -527,7 +551,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   };
   $('bulkDelete').onclick=async()=>{
     const b=$('bulkDelete'), n=picked.size;
-    if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.textContent='Delete '+n+(n===1?' item?':' items?');return;}
+    if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');setLabel(b,'Delete '+n+'?');return;}
     entries=entries.filter(e=>!picked.has(e.id));
     const ok=await persist(); setSelecting(false);
     if(ok) toast('Deleted '+n+(n===1?' item':' items'));
@@ -609,12 +633,12 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       primary.setAttribute('aria-pressed',String(!!e.primary));
       a.appendChild(primary);
     }
-    a.appendChild(textBtn('ghost sm','Edit',()=>openDlg(e)));
-    a.appendChild(textBtn('ghost sm',e.archived?'Restore':'Archive',async()=>{e.archived=!e.archived;await persist();render();toast(e.archived?'Archived':'Restored');}));
+    a.appendChild(textBtn('ghost sm','Edit',()=>openDlg(e),'edit'));
+    a.appendChild(textBtn('ghost sm',e.archived?'Restore':'Archive',async()=>{e.archived=!e.archived;await persist();render();toast(e.archived?'Archived':'Restored');},e.archived?'restore':'archive'));
     const del=textBtn('danger sm','Delete',async()=>{
       if(del.dataset.sure){entries=entries.filter(x=>x.id!==e.id);await persist();render();toast('Deleted');}
-      else{del.dataset.sure=1;del.classList.add('sure');del.textContent='Confirm delete';setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove('sure');del.textContent='Delete';}},4000);}
-    });
+      else{del.dataset.sure=1;del.classList.add('sure');setLabel(del,'Confirm delete');setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove('sure');setLabel(del,'Delete');}},4000);}
+    },'trash');
     a.appendChild(del); frag.appendChild(a); return frag;
   }
   function acctBlock(e){const box=el('section','acct');box.appendChild(acctBody(e));return box;}
@@ -674,11 +698,12 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const t=el('div','t'); const h3=el('h3',null,g.name); h3.id='sheetTitle'; t.appendChild(h3);
     t.appendChild(el('p',null,g.accts.length>1?g.accts.length+' '+TYPES[g.type].plural.toLowerCase():(g.accts[0].archived?'Archived':TYPES[g.type].label)));
     h.appendChild(t);
+    if(view!=='archived') h.appendChild(iconBtn('image','Icon and color',()=>openLook(g.k)));
     h.appendChild(Object.assign(iconBtn('close','Close',()=>closeSheet()),{className:'icon close'}));
     sheet.appendChild(h);
     const b=el('div','pb');
     b.appendChild(g.accts.length>1?accordion(g.accts):acctBlock(g.accts[0]));
-    if(view!=='archived'&&g.type!=='note'){const add=textBtn('ghost addmore','Add another '+TYPES[g.type].noun+' here',()=>openDlg(null,g.name,{icon:groupIcon(g),color:groupColor(g),type:g.type}));add.insertAdjacentHTML('afterbegin',IC.plus);b.appendChild(add);}
+    if(view!=='archived'&&g.type!=='note'){const add=textBtn('ghost addmore','Add another '+TYPES[g.type].noun+' here',()=>openDlg(null,g.name,{icon:groupIcon(g),color:groupColor(g),type:g.type}),'plus');b.appendChild(add);}
     sheet.appendChild(b); b.scrollTop=scrollTop;
   }
 
@@ -776,7 +801,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       if(f.mono) inp.classList.add('mono');
       if(f.upper) inp.autocapitalize='characters';
       inp.value=(src&&src[f.k])||'';
-      if(f.secret||f.mask){inp.type='password';inp.autocomplete='new-password';}
+      if(f.secret||f.mask){inp.type='password';inp.autocomplete='off';}
       if(f.fmt) inp.addEventListener('input',()=>{inp.value=FMT[f.fmt](inp.value);inp.setCustomValidity('');});
       if(f.upper) inp.addEventListener('input',()=>{const p=inp.selectionStart;inp.value=inp.value.toUpperCase();inp.setSelectionRange(p,p);});
       if(f.secret||f.mask){const r=el('div','reveal');r.appendChild(inp);r.appendChild(revealBtn(inp,f.label));w.appendChild(r);}
@@ -793,16 +818,13 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     $('f-notesLabel').textContent=t==='note'?'Note':'Notes';
     $('f-notes').placeholder=T.notesPh; $('f-notes').rows=t==='note'?8:3; $('f-notes').classList.toggle('big',t==='note');
     if(!keepValues||prev!==t) buildExtra(t,editing&&typeOf(editing)===t?editing.fields:null);
-    refreshPassSuggestion(); dupCheck(); refreshNameSuggestion(); drawPreview();
+    refreshPassSuggestion(); dupCheck(); refreshNameSuggestion();
   }
   function openDlg(e,subject,look){
     editing=e||null;
     $('f-subject').value=e?e.subject:(subject||''); $('f-user').value=e?e.user:'';
     refreshNameSuggestion();
-    const src=e||look||{};
-    $('f-icon').value=src.icon||''; $('f-color').value=src.color||'';
-    $('f-icon').setCustomValidity(''); $('f-color').setCustomValidity('');
-    syncPicker(); drawPreview();
+
     $('f-pass').value=e?e.pass:''; $('f-notes').value=e?e.notes:'';
     typePicker.classList.toggle('hidden',!!e); resetPassEye();
     setFormType(e?typeOf(e):(look?.type||(TYPES[view]?view:'login')));
@@ -848,7 +870,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function syncPicker(){const c=normalizeHex($('f-color').value);$('f-colorpick').value=c||'#2a2b30';$('f-colorclear').classList.toggle('hidden',!$('f-color').value);}
   function drawPreview(){
     const box=$('f-preview'), icon=normalizeIcon($('f-icon').value)||'', color=normalizeHex($('f-color').value)||'';
-    const m=iconMark($('f-subject').value.trim()||'?',icon,color,c=>paint(box,c));
+    const m=iconMark(lookName||'?',icon,color,c=>paint(box,c));
     box.textContent=''; box.appendChild(m);
     if(icon&&iconState.get(icon)!==true) loadIcon(icon).then(ok=>{if(normalizeIcon($('f-icon').value)===icon)$('f-iconNote').textContent=ok?'':'That image didn’t load. Check that the link points straight to an image.';});
     else $('f-iconNote').textContent='';
@@ -858,34 +880,141 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   $('f-color').addEventListener('input',()=>{$('f-color').setCustomValidity('');syncPicker();drawPreview();});
   $('f-colorpick').addEventListener('input',()=>{$('f-color').value=$('f-colorpick').value;$('f-color').setCustomValidity('');syncPicker();drawPreview();});
   $('f-colorclear').onclick=()=>{$('f-color').value='';syncPicker();drawPreview();$('f-color').focus();};
-  $('f-subject').addEventListener('input',()=>{clearTimeout(previewT);previewT=setTimeout(drawPreview,200);});
+
   $('addBtn').onclick=()=>openDlg(); $('addBtnM').onclick=()=>openDlg();
   $('cancelEntry').onclick=()=>$('dlg').close(); $('closeEntry').onclick=()=>$('dlg').close();
   $('entryForm').addEventListener('submit',async event=>{
     event.preventDefault();
-    const icon=normalizeIcon($('f-icon').value), color=normalizeHex($('f-color').value);
-    if(icon===null){$('f-icon').setCustomValidity('Use an https:// link to an image, or a data:image URL.');$('f-icon').reportValidity();return;}
-    if(color===null){$('f-color').setCustomValidity('Use a hex color such as #24292f.');$('f-color').reportValidity();return;}
     const t=editing?typeOf(editing):formType;
     const exp=$('x-exp');
     if(exp&&exp.value){const m=+exp.value.slice(0,2);if(exp.value.length!==5||m<1||m>12){exp.setCustomValidity('Use MM/YY, such as 08/29.');exp.reportValidity();return;}}
-    const data={type:t,subject:$('f-subject').value.trim(),icon,color,notes:$('f-notes').value.trim()};
+    const data={type:t,subject:$('f-subject').value.trim(),notes:$('f-notes').value.trim()};
     if(t==='login'){data.user=$('f-user').value.trim();data.pass=$('f-pass').value;}
     else{data.fields={};TYPES[t].fields.forEach(f=>{const v=$('x-'+f.k).value.trim();if(v)data.fields[f.k]=v;});}
     if(!data.subject) return;
     if(editing) Object.assign(editing,data);
     else{ editing={id:crypto.randomUUID(),...data}; entries.push(editing); }
-    const nameKey=gk(editing);
-    entries.filter(account=>gk(account)===nameKey).forEach(account=>{
-      account.icon=data.icon;
-      account.color=data.color;
-    });
+    /* Icon and color belong to the name: an item joining a name takes that name's look. */
+    const nameKey=gk(editing), sib=entries.find(a=>a!==editing&&gk(a)===nameKey&&(a.icon||a.color));
+    if(sib){editing.icon=sib.icon||'';editing.color=sib.color||'';}
+    if(!editing.folder&&folderOf(view)) editing.folder=folderOf(view);
     $('dlg').close();
-    const target=editing.archived?'archived':(view==='all'||view===t?view:'all');
+    const target=editing.archived?'archived':(view==='all'||folderOf(view)?view:'all');
     if(view!==target) setView(target);
     openId=gk(editing); openAcct=editing.id; $('q').value=''; await persist(); render(); openSheet(openId); toast(TYPES[t].label+' saved');
   });
 
+
+  /* ---------- icon and color (shared by every item with the same name) ---------- */
+  let lookKey=null, lookName='';
+  function openLook(k){
+    const g={k}; lookKey=k; lookName=entries.find(e=>gk(e)===k)?.subject.trim()||'';
+    const n=entries.filter(e=>gk(e)===k).length;
+    $('lookSub').textContent=n>1?'Shared by all '+n+' items named “'+lookName+'”.':'For “'+lookName+'”. Items you add with this name use it too.';
+    $('f-icon').value=groupIcon(g); $('f-color').value=groupColor(g);
+    $('f-icon').setCustomValidity(''); $('f-color').setCustomValidity('');
+    syncPicker(); drawPreview(); $('lookDlg').showModal();
+  }
+  $('closeLook').onclick=$('cancelLook').onclick=()=>$('lookDlg').close();
+  $('lookForm').addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const icon=normalizeIcon($('f-icon').value), color=normalizeHex($('f-color').value);
+    if(icon===null){$('f-icon').setCustomValidity('Use an https:// link to an image, or a data:image URL.');$('f-icon').reportValidity();return;}
+    if(color===null){$('f-color').setCustomValidity('Use a hex color such as #24292f.');$('f-color').reportValidity();return;}
+    entries.filter(e=>gk(e)===lookKey).forEach(e=>{e.icon=icon;e.color=color;});
+    $('lookDlg').close(); const ok=await persist(); render(); if(ok) toast('Icon and color saved');
+  });
+
+  /* ---------- folders ----------
+     A folder is a name stored on each item (item.folder). It exists while something is in it. */
+  const folderNames=()=>[...new Set(entries.map(e=>e.folder).filter(Boolean))].sort(byName);
+  function renderFolders(){
+    const names=folderNames(), list=$('folderList'); list.textContent='';
+    names.forEach(f=>{
+      const b=el('button','nav'); b.type='button'; b.dataset.view='folder:'+f; b.innerHTML=IC.folder;
+      b.appendChild(el('span','nav-t',f));
+      const c=entries.filter(e=>!e.archived&&e.folder===f).length; b.appendChild(el('span','n',c?String(c):''));
+      if(view==='folder:'+f) b.setAttribute('aria-current','page');
+      b.onclick=()=>setView('folder:'+f); list.appendChild(b);
+    });
+    $('folderNav').classList.toggle('hidden',!names.length);
+    if(folderOf(view)&&!names.includes(folderOf(view))) setTimeout(()=>setView('all'),0);
+  }
+  function folderButtons(box,onPick,current){
+    box.textContent='';
+    folderNames().forEach(f=>{
+      const b=el('button','fitem'); b.type='button'; b.innerHTML=IC.folder; b.appendChild(el('span','fi-t',f));
+      const c=entries.filter(e=>!e.archived&&e.folder===f).length; b.appendChild(el('span','n',String(c)));
+      if(f===current) b.setAttribute('aria-current','true');
+      b.onclick=()=>onPick(f); box.appendChild(b);
+    });
+  }
+  /* Move the selected items into a folder (from select mode). */
+  async function fileSelected(name){
+    const n=picked.size;
+    entries.forEach(e=>{if(picked.has(e.id)){if(name)e.folder=name;else delete e.folder;}});
+    $('folderDlg').close();
+    const ok=await persist(); setSelecting(false);
+    if(ok) toast(name?'Moved '+plural(n,'item','items')+' to '+name:'Removed '+plural(n,'item','items')+' from their folder');
+  }
+  let folderMode='move';
+  function folderDialog(mode){
+    folderMode=mode; const rename=mode==='rename';
+    $('folderTitle').textContent=rename?'Rename folder':'Move to folder';
+    $('folderPick').classList.toggle('hidden',rename);
+    setLabel($('folderCreate'),rename?'Rename':'Create',rename?'check':'folderPlus');
+    $('folderName').setCustomValidity('');
+  }
+  $('bulkFolder').onclick=()=>{
+    if(!picked.size) return;
+    folderDialog('move');
+    const inFolder=entries.some(e=>picked.has(e.id)&&e.folder);
+    $('folderSub').textContent='Move '+plural(picked.size,'item','items')+' into a folder. They stay in All items too.';
+    folderButtons($('folderPick'),fileSelected);
+    $('folderNameLabel').textContent=folderNames().length?'Or make a new folder':'New folder';
+    $('folderName').value=''; $('folderName').setCustomValidity('');
+    $('folderUnfile').classList.toggle('hidden',!inFolder);
+    $('folderDlg').showModal();
+  };
+  $('folderForm').addEventListener('submit',ev=>{
+    ev.preventDefault();
+    const name=$('folderName').value.trim().replace(/\s+/g,' ');
+    if(!name){$('folderName').setCustomValidity('Name the folder.');$('folderName').reportValidity();return;}
+    const existing=folderNames().find(f=>f.toLowerCase()===name.toLowerCase());
+    if(folderMode==='rename') renameFolder(name); else fileSelected(existing||name);
+  });
+  $('folderName').addEventListener('input',()=>$('folderName').setCustomValidity(''));
+  $('folderUnfile').onclick=()=>fileSelected(null);
+  $('closeFolder').onclick=()=>$('folderDlg').close();
+  /* Rename or delete the folder you're looking at. Deleting a folder keeps its items. */
+  $('folderRename').onclick=()=>{
+    const old=folderOf(view); if(!old) return;
+    folderDialog('rename');
+    $('folderSub').textContent='Items keep their place. Renaming to an existing folder merges the two.';
+    $('folderNameLabel').textContent='Folder name'; $('folderName').value=old;
+    $('folderUnfile').classList.add('hidden'); $('folderDlg').showModal(); $('folderName').select();
+  };
+  async function renameFolder(name){
+    const old=folderOf(view); $('folderDlg').close();
+    if(!old||name===old) return;
+    const target=folderNames().find(f=>f.toLowerCase()===name.toLowerCase()&&f!==old)||name;
+    entries.forEach(e=>{if(e.folder===old)e.folder=target;});
+    const ok=await persist(); setView('folder:'+target); if(ok) toast('Folder renamed');
+  }
+  $('folderDelete').onclick=async()=>{
+    const b=$('folderDelete'), f=folderOf(view); if(!f) return;
+    if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('danger');setLabel(b,'Delete “'+f+'”?');setTimeout(()=>{if(b.dataset.sure){delete b.dataset.sure;b.classList.remove('danger');setLabel(b,'Delete folder');}},4000);return;}
+    delete b.dataset.sure; b.classList.remove('danger'); setLabel(b,'Delete folder');
+    entries.forEach(e=>{if(e.folder===f)delete e.folder;});
+    const ok=await persist(); setView('all'); if(ok) toast('Folder deleted. Its items are still in All items.');
+  };
+  /* Phones: the Folders tab opens a list. */
+  $('foldersBtnM').onclick=()=>{
+    folderButtons($('foldersList'),f=>{$('foldersSheet').close();setView('folder:'+f);},folderOf(view));
+    if(!folderNames().length) $('foldersList').appendChild(el('p','hint','No folders yet. Choose Select, pick some items, then Folder.'));
+    $('foldersSheet').showModal();
+  };
+  $('closeFolders').onclick=()=>$('foldersSheet').close();
   /* ---------- notifications panel ---------- */
   function ago(t){const s=Math.round((Date.now()-t)/1000);if(s<45)return 'Just now';const m=Math.round(s/60);if(m<60)return m+' min ago';const h=Math.round(m/60);return h+(h===1?' hour ago':' hours ago');}
   function renderNotices(){
@@ -927,7 +1056,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   const cell=v=>{v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\r\n]|^\s|\s$/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
   const uncell=v=>/^'[=+\-@\t\r]/.test(v)?v.slice(1):v;
   const norm=h=>h.toLowerCase().replace(/[^a-z0-9]/g,'');
-  const COLS=['type','name','username','password','notes','icon','color','archived','primary',
+  const COLS=['type','name','username','password','notes','icon','color','folder','archived','primary',
     ...TYPES.card.fields.map(f=>'card_'+f.k.toLowerCase()), ...TYPES.bank.fields.map(f=>'bank_'+f.k.toLowerCase())];
   const ALIAS={
     type:['type','kind','category','itemtype'],
@@ -936,7 +1065,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     password:['password','loginpassword','pass','pwd'],
     notes:['notes','note','extra','comments','comment','description'],
     url:['url','loginuri','website','uri','siteurl','web','href','loginurl'],
-    icon:['icon','iconurl'], color:['color','colour','background'],
+    icon:['icon','iconurl'], color:['color','colour','background'], folder:['folder','group','collection','vault'],
     archived:['archived','archive'], primary:['primary','favorite','favourite'],
     'card.holder':['cardholder','cardholdername','nameoncard','cardname'],
     'card.number':['cardnumber','number','ccnumber'],
@@ -985,6 +1114,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       if(url&&!notes.includes(url)) notes=[notes,'Website: '+url].filter(Boolean).join('\n');
       const e={id:crypto.randomUUID(),type:t,subject:name,icon:normalizeIcon(get('icon'))||'',color:normalizeHex(get('color'))||'',notes};
       if(/^(1|true|yes|y)$/i.test(get('archived'))) e.archived=true;
+      if(get('folder')) e.folder=get('folder').replace(/\s+/g,' ').slice(0,40);
       if(t==='login'){e.user=get('username');e.pass=get('password');}
       else if(t==='card'||t==='bank'){
         e.fields={};
@@ -1012,7 +1142,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const byType=TYPE_ORDER.map(t=>[t,r.items.filter(e=>e.type===t).length]).filter(([,n])=>n).map(([t,n])=>plural(n,TYPES[t].noun,TYPES[t].plural.toLowerCase()));
     const skipped=[r.dupes?plural(r.dupes,'duplicate','duplicates')+' skipped':'',r.empty?plural(r.empty,'empty row','empty rows')+' skipped':''].filter(Boolean);
     $('csvSummary').textContent=(pending.length?'Ready to import '+byType.join(', ')+'.':'Nothing new to import.')+(skipped.length?' '+skipped.join(', ')+'.':'');
-    if(pending.length){$('csvImport').textContent='Import '+plural(pending.length,'item','items');$('csvImport').classList.remove('hidden');}
+    if(pending.length){setLabel($('csvImport'),'Import '+plural(pending.length,'item','items'));$('csvImport').classList.remove('hidden');}
   });
   $('csvImport').onclick=async()=>{
     if(!pending.length) return;
@@ -1028,7 +1158,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const rows=[COLS.join(',')];
     entries.forEach(e=>{
       const t=typeOf(e), F=e.fields||{};
-      const rec={type:t,name:e.subject,username:e.user||'',password:e.pass||'',notes:e.notes||'',icon:e.icon||'',color:e.color||'',archived:e.archived?'true':'',primary:e.primary?'true':''};
+      const rec={type:t,name:e.subject,username:e.user||'',password:e.pass||'',notes:e.notes||'',icon:e.icon||'',color:e.color||'',archived:e.archived?'true':'',primary:e.primary?'true':'',folder:e.folder||''};
       TYPES.card.fields.forEach(f=>rec['card_'+f.k.toLowerCase()]=t==='card'?F[f.k]||'':'');
       TYPES.bank.fields.forEach(f=>rec['bank_'+f.k.toLowerCase()]=t==='bank'?F[f.k]||'':'');
       rows.push(COLS.map(c=>cell(rec[c])).join(','));

@@ -288,6 +288,30 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:var(--s3) var(--s4);border-radius:999px;font-size:var(--fs-sm);font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s,transform .2s var(--ease);z-index:50;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .tabbar{display:none}
+/* ---------- folders, shared look, suggestion ---------- */
+.nav-h{padding:var(--s2) var(--s3) var(--s1);font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.folderlist{display:flex;flex-direction:column;gap:2px;max-height:40vh;overflow:auto}
+.nav .nav-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .nav-t+.n{margin-left:0}
+.flist{display:flex;flex-direction:column;gap:2px;margin-bottom:var(--s2)}
+.flist:empty{display:none}
+.fitem{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:var(--control);padding:0 var(--s3);border:0;border-radius:var(--r-md);background:transparent;color:var(--ink);text-align:left;font-weight:var(--fw-ui)}
+.fitem svg{width:18px;height:18px;color:var(--muted)}
+.fitem:hover{background:var(--raise)}
+.fitem[aria-current="true"]{background:var(--raise)}
+.fitem[aria-current="true"] svg{color:var(--accent)}
+.fitem .fi-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fitem .n{color:var(--faint);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+.inline{display:flex;gap:var(--s2)}
+.inline input{flex:1;min-width:0}
+.db>.hint{margin:0 0 var(--s3);color:var(--muted);font-size:var(--fs-sm)}
+.db>.hint:empty{display:none}
+.linkbtn{display:inline-flex;align-items:center;gap:var(--s2)}
+.linkbtn svg{width:15px;height:15px}
+.btn.sm svg{width:15px;height:15px}
+.fp-opt svg{flex:none}
+#folderDelete.danger{color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,107,94,.4)}
+
 /* ---------- filter ---------- */
 .head-acts{position:relative}
 .fcount{min-width:18px;height:18px;padding:0 var(--s1);border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:var(--fs-2xs);font-weight:var(--fw-strong);display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
@@ -309,7 +333,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
 .af{display:inline-flex;align-items:center;gap:var(--s1);height:28px;padding:0 var(--s1) 0 var(--s3);border-radius:999px;background:var(--raise);color:var(--ink);font-size:var(--fs-sm);border:0}
 .af svg{width:14px;height:14px;color:var(--faint)}
 .af:hover svg{color:var(--ink)}
-.af-clear{background:none;border:0;color:var(--muted);font-size:var(--fs-sm);padding:0 var(--s1);text-decoration:underline;text-underline-offset:3px}
+.af-clear{display:inline-flex;align-items:center;gap:var(--s1);background:none;border:0;color:var(--muted);font-size:var(--fs-sm);padding:0 var(--s1)}
+.af-clear svg{width:14px;height:14px}
+.af-clear:hover{color:var(--ink)}
 
 /* ---------- shortcuts, select mode, notifications, database ---------- */
 .nav .keys{margin-left:auto;display:flex;gap:3px}
@@ -495,6 +521,42 @@ textarea.big{min-height:180px}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
 @media (max-width:359px){.grid:not(.list){grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- phones and small tablets ----------
+   The app is a fixed column: header, scrolling list, then an opaque bar docked at the bottom.
+   Only the list scrolls, so nothing slides under the bottom bar or the browser's toolbar. */
+@media (max-width:860px){
+  body:has(#vault:not(.hidden)){height:100%;overflow:hidden;overscroll-behavior:none}
+  .app{position:fixed;inset:0;display:flex;flex-direction:column;height:auto;min-height:0}
+  .main{flex:1;min-height:0;display:flex;flex-direction:column}
+  .top{position:relative;flex:none;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .inner{padding:var(--s2) var(--s4) var(--s8)}
+  .tabbar,.bulkbar{position:relative;left:auto;right:auto;bottom:auto;transform:none;width:auto;flex:none;z-index:6;border-radius:0;border:0;border-top:1px solid var(--line);background:var(--side);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;padding:var(--s2) var(--s3) calc(var(--s2) + env(safe-area-inset-bottom,0px))}
+  .tabbar{justify-content:space-around}
+  .tab{max-width:96px;min-height:var(--control);justify-content:center}
+  .tab.add{height:var(--control);width:56px}
+  .bulkbar{display:flex;gap:var(--s2);align-items:center}
+  .bulkbar.hidden{display:none}
+  .bulkbar .btn{min-height:var(--control);min-width:var(--control);padding:0 var(--s3)}
+  .bulkbar .btn:not(#bulkDone):not(.sure) span{display:none}
+  .bulk-n{flex:1;margin-left:var(--s2)}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .grid:not(.list){grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:var(--s5) var(--s4)}
+  .head{gap:var(--s3)}
+  .crumb{min-width:0}
+  .crumb h2{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .head-acts{flex:none}
+  .fitem{min-height:48px}
+}
+@media (max-width:520px){
+  .head-acts .btn{min-width:var(--control-sm);padding:0 var(--s2)}
+  .head-acts .btn span:not(.fcount){display:none}
+}
+@media (min-width:600px) and (max-width:860px){
+  .sheet,dialog.modal{width:min(560px,100%);margin:auto auto 0;left:0;right:0}
+  .filterpop{width:min(560px,100%);margin:0 auto}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -528,14 +590,14 @@ textarea.big{min-height:180px}
     <h1 id="lockTitle">Unlock your vault</h1>
     <p class="sub" id="lockSub"></p>
     <label for="mp" id="mpLabel">Master password</label>
-    <input id="mp" type="password" autocomplete="current-password" required>
+    <input id="mp" type="password" autocomplete="off" required>
     <div id="confirmWrap" class="hidden">
       <label for="mp2">Confirm master password</label>
-      <input id="mp2" type="password" autocomplete="new-password">
+      <input id="mp2" type="password" autocomplete="off">
     </div>
     <button class="btn full" id="lockBtn" type="submit"></button>
     <p class="err" id="lockErr" role="alert"></p>
-    <button type="button" class="linkbtn" id="signOutBtn">Sign out of this device</button>
+    <button type="button" class="linkbtn" id="signOutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10"/></svg><span>Sign out of this device</span></button>
   </form>
 </section>
 
@@ -544,14 +606,21 @@ textarea.big{min-height:180px}
     <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#FFC600"/><path d="M8.6 7.6 12.6 5v14M12.6 13.6h3.2M12.6 16.8h2.4" fill="none" stroke="#1A1400" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>1Key</div>
     <button class="btn add" id="addBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add item</button>
     <nav class="navgroup" aria-label="Vault">
+      <div class="nav-h">Vault</div>
       <button class="nav" type="button" data-view="all" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>All items<span class="n" id="nAll"></span></button>
       <button class="nav" type="button" data-view="archived"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>Archived<span class="n" id="nArch"></span></button>
     </nav>
+    <nav class="navgroup hidden" id="folderNav" aria-label="Folders">
+      <div class="nav-h">Folders</div>
+      <div class="folderlist" id="folderList"></div>
+    </nav>
     <div class="navgroup">
+      <div class="nav-h">Tools</div>
       <button class="nav" type="button" id="notifBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>Notifications<span class="badge hidden" id="notifCount"></span></button>
       <button class="nav" type="button" id="dbBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/></svg>Database</button>
     </div>
     <div class="navgroup side-foot">
+      <div class="nav-h">Account</div>
       <div class="who"><span class="avatar" id="avatar" aria-hidden="true"></span><span id="who"></span></div>
       <button class="nav" type="button" id="lockNow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Lock vault<span class="keys" aria-label="Shortcut: Escape"><kbd>Esc</kbd></span></button>
       <button class="nav" type="button" id="signOut2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10"/></svg>Sign out<span class="keys" aria-label="Shortcut: Escape twice"><kbd>Esc</kbd><kbd>Esc</kbd></span></button>
@@ -581,14 +650,16 @@ textarea.big{min-height:180px}
         <div class="head">
           <div class="crumb"><h2 id="viewTitle">All items</h2><span id="count"></span></div>
           <div class="head-acts">
-            <button class="btn ghost sm" type="button" id="filterBtn" aria-expanded="false" aria-controls="filterPop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter<span class="fcount hidden" id="filterCount"></span></button>
+            <button class="btn ghost sm hidden" type="button" id="folderRename" aria-label="Rename folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>Rename</span></button>
+            <button class="btn ghost sm hidden" type="button" id="folderDelete" aria-label="Delete folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M9.5 13h5"/></svg><span>Delete folder</span></button>
+            <button class="btn ghost sm" type="button" id="filterBtn" aria-expanded="false" aria-controls="filterPop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filter</span><span class="fcount hidden" id="filterCount"></span></button>
             <div class="filterpop hidden" id="filterPop" role="dialog" aria-label="Filter items">
               <div class="fp-sec"><div class="fp-h">Type</div><div class="fp-opts" id="fpTypes"></div></div>
               <div class="fp-sec"><div class="fp-h">Show only</div><div class="fp-checks" id="fpFlags"></div></div>
               <div class="fp-sec"><div class="fp-h">Sort</div><div class="fp-opts" id="fpSort"></div></div>
-              <div class="fp-foot"><button class="btn ghost sm" type="button" id="fpClear">Clear all</button><button class="btn sm" type="button" id="fpDone">Done</button></div>
+              <div class="fp-foot"><button class="btn ghost sm" type="button" id="fpClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></svg><span>Clear all</span></button><button class="btn sm" type="button" id="fpDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Done</span></button></div>
             </div>
-            <button class="btn ghost sm" type="button" id="selectBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/></svg><span>Select</span></button>
+            <button class="btn ghost sm" type="button" id="selectBtn" aria-pressed="false" aria-label="Select"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/></svg><span>Select</span></button>
           <div class="seg" role="group" aria-label="Layout">
             <button type="button" data-layout="grid" aria-pressed="true" aria-label="Grid" title="Grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
             <button type="button" data-layout="list" aria-pressed="false" aria-label="List" title="List"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
@@ -612,15 +683,16 @@ textarea.big{min-height:180px}
     <button class="tab" type="button" data-view="all" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Vault</button>
     <button class="tab" type="button" data-view="archived"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>Archived</button>
     <button class="tab add" type="button" id="addBtnM" aria-label="Add item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="tab" type="button" id="genBtnM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2 2M15 8l2 2"/></svg>Generator</button>
+    <button class="tab" type="button" id="foldersBtnM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></svg>Folders</button>
     <button class="tab" type="button" id="lockNowM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Lock</button>
   </nav>
   <div class="bulkbar hidden" id="bulkbar" role="toolbar" aria-label="Selected items">
     <span class="bulk-n" id="bulkCount" aria-live="polite">0 selected</span>
-    <button class="btn ghost sm" type="button" id="bulkAll">Select all</button>
-    <button class="btn ghost sm" type="button" id="bulkArchive">Archive</button>
-    <button class="btn danger sm" type="button" id="bulkDelete">Delete</button>
-    <button class="btn sm" type="button" id="bulkDone">Done</button>
+    <button class="btn ghost sm" type="button" id="bulkAll" aria-label="Select all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16 9.5"/></svg><span>Select all</span></button>
+    <button class="btn ghost sm" type="button" id="bulkFolder" aria-label="Move to folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></svg><span>Folder</span></button>
+    <button class="btn ghost sm" type="button" id="bulkArchive" aria-label="Archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg><span>Archive</span></button>
+    <button class="btn danger sm" type="button" id="bulkDelete" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>Delete</span></button>
+    <button class="btn sm" type="button" id="bulkDone" aria-label="Done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Done</span></button>
   </div>
 </section>
 
@@ -639,16 +711,29 @@ textarea.big{min-height:180px}
       <p class="note hidden" id="dupNote"></p>
       <div id="f-login">
       <label for="f-user">Username or email</label>
-      <input id="f-user" autocapitalize="off" spellcheck="false">
+      <input id="f-user" autocomplete="off" autocapitalize="off" spellcheck="false">
       <label for="f-pass">Password</label>
       <div class="passwrap suggest-wrap reveal">
-        <input id="f-pass" type="password" autocapitalize="off" spellcheck="false" autocomplete="new-password">
+        <input id="f-pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
         <span class="suggest-ghost hidden" id="passSuggestion" aria-hidden="true"><span class="suffix" id="passSuggestionText"></span></span>
       </div>
       </div>
       <div class="fgrid" id="f-extra"></div>
       <label for="f-notes" id="f-notesLabel">Notes</label>
       <textarea id="f-notes" placeholder="Recovery codes, security questions, PINs"></textarea>
+      <div class="dlgbtns">
+        <button class="btn ghost" type="button" id="cancelEntry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Cancel</span></button>
+        <button class="btn" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Save</span></button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="lookDlg" aria-labelledby="lookTitle">
+  <form id="lookForm" method="dialog" autocomplete="off">
+    <div class="dh"><h3 id="lookTitle">Icon and color</h3><button class="icon" type="button" id="closeLook" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="db">
+      <p class="hint" id="lookSub"></p>
       <div class="look">
         <div class="fld">
           <label for="f-icon">Icon URL</label>
@@ -668,31 +753,39 @@ textarea.big{min-height:180px}
       </div>
       <p class="note" id="f-iconNote" role="status"></p>
       <div class="dlgbtns">
-        <button class="btn ghost" type="button" id="cancelEntry">Cancel</button>
-        <button class="btn" type="submit">Save</button>
+        <button class="btn ghost" type="button" id="cancelLook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Cancel</span></button>
+        <button class="btn" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Save</span></button>
       </div>
     </div>
   </form>
 </dialog>
 
-<dialog class="modal" id="gen" aria-labelledby="genTitle">
-  <div class="dh"><h3 id="genTitle">Password generator</h3><button class="icon" type="button" id="closeGen" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="db">
-    <div class="genout" id="genOut" aria-live="polite"></div>
-    <div class="genrow"><label for="genLen">Length</label><input type="range" id="genLen" min="12" max="48" value="20"><output id="genLenOut" for="genLen">20</output></div>
-    <div class="genrow"><label><input type="checkbox" id="genSym" checked> Include symbols</label></div>
-    <div class="dlgbtns">
-      <button class="btn ghost" type="button" id="genNew">New password</button>
-      <button class="btn" type="button" id="genCopy">Copy password</button>
+<dialog class="modal" id="folderDlg" aria-labelledby="folderTitle">
+  <form id="folderForm" method="dialog" autocomplete="off">
+    <div class="dh"><h3 id="folderTitle">Move to folder</h3><button class="icon" type="button" id="closeFolder" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="db">
+      <p class="hint" id="folderSub"></p>
+      <div class="flist" id="folderPick"></div>
+      <label for="folderName" id="folderNameLabel">New folder</label>
+      <div class="inline">
+        <input id="folderName" maxlength="40" placeholder="e.g. School">
+        <button class="btn" type="submit" id="folderCreate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M12 10.5v5M9.5 13h5"/></svg><span>Create</span></button>
+      </div>
+      <div class="dlgbtns"><button class="btn ghost" type="button" id="folderUnfile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M9.5 13h5"/></svg><span>Remove from folder</span></button></div>
     </div>
-  </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="foldersSheet" aria-labelledby="foldersTitle">
+  <div class="dh"><h3 id="foldersTitle">Folders</h3><button class="icon" type="button" id="closeFolders" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db"><div class="flist" id="foldersList"></div></div>
 </dialog>
 
 <dialog class="modal" id="notif" aria-labelledby="notifTitle">
   <div class="dh"><h3 id="notifTitle">Notifications</h3><button class="icon" type="button" id="closeNotif" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="db">
     <ul class="nlist" id="nlist"></ul>
-    <div class="dlgbtns"><button class="btn ghost" type="button" id="notifClear">Clear all</button><button class="btn" type="button" id="notifDone">Done</button></div>
+    <div class="dlgbtns"><button class="btn ghost" type="button" id="notifClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></svg><span>Clear all</span></button><button class="btn" type="button" id="notifDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Done</span></button></div>
   </div>
 </dialog>
 
@@ -703,21 +796,21 @@ textarea.big{min-height:180px}
       <h4>Import from CSV</h4>
       <p class="hint">Works with exports from 1Key, Chrome, Bitwarden, 1Password and most password managers. Items you already have are skipped.</p>
       <input type="file" id="csvFile" accept=".csv,text/csv" class="hidden">
-      <div class="dbrow"><button class="btn ghost sm" type="button" id="csvPick">Import CSV</button><span class="hint" id="csvName"></span></div>
+      <div class="dbrow"><button class="btn ghost sm" type="button" id="csvPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v4h14v-4"/></svg><span>Choose CSV file</span></button><span class="hint" id="csvName"></span></div>
       <p class="hint" id="csvSummary" role="status"></p>
-      <button class="btn sm hidden" type="button" id="csvImport">Import</button>
+      <button class="btn sm hidden" type="button" id="csvImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Import</span></button>
     </section>
     <section class="dbsec">
       <h4>Export to CSV</h4>
       <p class="hint">Downloads every item, archived ones included. The file isn’t encrypted, so anyone who opens it can read your passwords. Delete it when you’re done.</p>
-      <button class="btn ghost sm" type="button" id="csvExport">Export CSV</button>
+      <button class="btn ghost sm" type="button" id="csvExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 15v4h14v-4"/></svg><span>Export CSV</span></button>
     </section>
     <section class="dbsec danger">
       <h4>Delete everything</h4>
       <p class="hint" id="wipeInfo"></p>
       <label for="wipeText">Type <strong id="wipePhrase"></strong> to confirm</label>
       <input id="wipeText" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="btn danger sm" type="button" id="wipeBtn" disabled>Delete all items</button>
+      <button class="btn danger sm" type="button" id="wipeBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>Delete all items</span></button>
     </section>
   </div>
 </dialog>
