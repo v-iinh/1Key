@@ -1,4 +1,4 @@
-# Keeper on Firebase: setup (Google sign-in)
+# 1Key on Firebase: setup (Google sign-in)
 
 Your accounts are encrypted in the browser with your master password (AES-256-GCM, PBKDF2 with 600,000 rounds).
 Firebase only ever stores the encrypted blob. Two things protect it:
@@ -110,6 +110,7 @@ Authentication > Settings > Authorized domains and add both `localhost` and
 - If two devices edit at the same time, the second save is rejected, the latest vault loads, and you repeat that edit.
 - Syncing happens when you sign in or unlock (it is not live). Reload on the other device to see changes.
 - Saving needs a connection. The vault auto-locks after 5 minutes of inactivity.
+- **Icons:** each account has an optional Icon URL (any https:// image, such as a logo from an icon CDN) and a background color (hex, or pick one). Saving an account updates that icon and color for every account with the same name, including archived accounts. Leave both blank to show initials. Icons are loaded once per session and kept in memory, so searching or editing doesn't refetch them; a link that fails shows initials until you reload. Loading an icon tells that CDN which icon you asked for. The security policy allows images from any https:// host for this.
 - Anyone else who signs in with Google is refused ("This Google account does not have access"). They may still show up as an unused user under Authentication > Users; that is harmless and you can delete them.
 
 ## If sign-in fails
@@ -125,4 +126,4 @@ Authentication > Settings > Authorized domains and add both `localhost` and
 
 ## Known limits
 - Not independently audited. For critical accounts (email, banking), a mature manager such as Bitwarden or KeePassXC is safer.
-- The page loads Font Awesome and Google Fonts from their CDNs, and the Firebase and Google sign-in scripts from Google. The security policy limits it to those hosts.
+- The page loads the Geist fonts from Google Fonts, and the Firebase and Google sign-in scripts from Google. Icons are inline SVG. The security policy limits it to those hosts.
