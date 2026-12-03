@@ -127,6 +127,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     eyeOff:SV+'<path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.4 7.6A16.6 16.6 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.7 0 3.2-.5 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
     close:SV+'<path d="M6 6l12 12M18 6 6 18"/></svg>',
     chev:SV+'<path d="m9 5 7 7-7 7"/></svg>',
+    bookmark:SV+'<path d="M6 4.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V21l-6-4-6 4z"/></svg>',
     user:SV+'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
     note:SV+'<path d="M5 4h10l4 4v12H5zM14 4v5h5M8.5 13h7M8.5 16.5h5"/></svg>',
     plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
@@ -211,7 +212,6 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   $('genLen').oninput=genPaint; $('genSym').onchange=genPaint; $('genNew').onclick=genPaint;
   $('closeGen').onclick=()=>$('gen').close();
   $('genCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('genOut').textContent);toast('Password copied');}catch(e){toast('Copy is blocked. Select the password and copy it instead.');}};
-  $('fillGen').onclick=()=>{$('f-pass').value=generate(20,true);$('f-pass').focus();};
 
   /* ---------- view state ---------- */
   let view='all', openId=null, layout='grid';
@@ -233,7 +233,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const hits=entries.filter(e=>(view==='archived'?e.archived:!e.archived)&&(!q||e.subject.toLowerCase().includes(q)||(e.user||'').toLowerCase().includes(q)||(e.notes||'').toLowerCase().includes(q)));
     const groups=new Map();
     hits.forEach(e=>{const k=gk(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e);});
-    return [...groups.entries()].map(([k,accts])=>({k,accts:accts.sort((a,b)=>byName(a.user||'',b.user||'')),name:accts[0].subject.trim()})).sort((a,b)=>byName(a.name,b.name));
+    return [...groups.entries()].map(([k,accts])=>({k,accts:accts.sort((a,b)=>Number(!!b.primary)-Number(!!a.primary)||byName(a.user||'',b.user||'')),name:accts[0].subject.trim()})).sort((a,b)=>byName(a.name,b.name));
   }
 
   function render(){
@@ -293,24 +293,70 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     row.appendChild(v); return row;
   }
 
-  function acctBlock(e,multi){
-    const box=el('section','acct');
-    if(multi){const h=el('div','acct-h');h.appendChild(el('span',null,e.user||'No username'));if(e.archived)h.appendChild(el('span','tag','Archived'));box.appendChild(h);}
-    box.appendChild(field('Username',e.user));
-    box.appendChild(field('Password',e.pass,{secret:true}));
-    if(e.notes) box.appendChild(field('Notes',e.notes,{notes:true}));
+  function acctBody(e,peers){
+    const frag=document.createDocumentFragment();
+    frag.appendChild(field('Username',e.user));
+    frag.appendChild(field('Password',e.pass,{secret:true}));
+    if(e.notes) frag.appendChild(field('Notes',e.notes,{notes:true}));
     const a=el('div','actions');
+    if(peers?.length>1){
+      const primary=iconBtn('bookmark',e.primary?'Clear primary account':'Set as primary account',async()=>{
+        const selected=!e.primary;
+        peers.forEach(account=>account.primary=selected&&account.id===e.id);
+        openAcct=selected?e.id:false;
+        const saved=await persist();
+        if(!saved) openAcct=null;
+        render();
+        if(saved) toast(selected?'Primary account updated':'Primary account cleared');
+      });
+      primary.classList.add('bookmark');
+      primary.classList.toggle('is-primary',!!e.primary);
+      primary.setAttribute('aria-pressed',String(!!e.primary));
+      a.appendChild(primary);
+    }
     a.appendChild(textBtn('ghost sm','Edit',()=>openDlg(e)));
     a.appendChild(textBtn('ghost sm',e.archived?'Restore':'Archive',async()=>{e.archived=!e.archived;await persist();render();toast(e.archived?'Account archived':'Account restored');}));
     const del=textBtn('danger sm','Delete',async()=>{
       if(del.dataset.sure){entries=entries.filter(x=>x.id!==e.id);await persist();render();toast('Account deleted');}
       else{del.dataset.sure=1;del.classList.add('sure');del.textContent='Confirm delete';setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove('sure');del.textContent='Delete';}},4000);}
     });
-    a.appendChild(del); box.appendChild(a); return box;
+    a.appendChild(del); frag.appendChild(a); return frag;
+  }
+  function acctBlock(e){const box=el('section','acct');box.appendChild(acctBody(e));return box;}
+
+  /* Several accounts under one name: an accordion, one account open at a time. */
+  let openAcct=null;
+  function setAcc(item,on){
+    item.classList.toggle('on',on);
+    item.querySelector('.acc-h').setAttribute('aria-expanded',on);
+    item.querySelector('.acc-b').inert=!on;
+  }
+  function accordion(accts){
+    if(openAcct!==false&&!accts.some(a=>a.id===openAcct)) openAcct=accts.find(a=>a.primary)?.id??false;
+    const wrap=el('div','accs');
+    accts.forEach(e=>{
+      const item=el('section','acc'), hid='acc-h-'+e.id, bid='acc-b-'+e.id;
+      const h=el('button','acc-h'); h.type='button'; h.id=hid; h.setAttribute('aria-controls',bid);
+      const ic=el('span','acc-av',(e.user||'?').trim()[0]?.toUpperCase()||'?'); ic.setAttribute('aria-hidden','true');
+      const tx=el('span','acc-t'); tx.appendChild(el('span','acc-u',e.user||'No username'));
+      h.append(ic,tx);
+      if(e.archived) h.appendChild(el('span','tag','Archived'));
+      const ch=el('span','acc-chev'); ch.innerHTML=IC.chev; h.appendChild(ch);
+      const b=el('div','acc-b'); b.id=bid; b.setAttribute('role','region'); b.setAttribute('aria-labelledby',hid);
+      const inner=el('div','acc-in'), pad=el('div','acc-pad'); pad.appendChild(acctBody(e,accts)); inner.appendChild(pad); b.appendChild(inner);
+      item.append(h,b); wrap.appendChild(item);
+      setAcc(item,e.id===openAcct);
+      h.onclick=()=>{
+        const opening=!item.classList.contains('on');
+        wrap.querySelectorAll('.acc').forEach(x=>setAcc(x,false));
+        if(opening){setAcc(item,true);openAcct=e.id;}else openAcct=false;
+      };
+    });
+    return wrap;
   }
 
   const sheet=$('sheet'); let closeT=null;
-  function openSheet(k){clearTimeout(closeT);sheet.classList.remove('closing');openId=k;renderSheet(visibleGroups());if(!sheet.open){sheet.classList.remove('closing');sheet.showModal();sheet.querySelector('.close')?.focus();}}
+  function openSheet(k){clearTimeout(closeT);sheet.classList.remove('closing');if(k!==openId)openAcct=null;openId=k;renderSheet(visibleGroups());if(!sheet.open){sheet.classList.remove('closing');sheet.showModal();sheet.querySelector('.close')?.focus();}}
   function closeSheet(instant){
     if(!sheet.open){openId=null;return;}
     const k=openId; openId=null;
@@ -335,7 +381,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     h.appendChild(Object.assign(iconBtn('close','Close',()=>closeSheet()),{className:'icon close'}));
     sheet.appendChild(h);
     const b=el('div','pb');
-    g.accts.forEach(e=>b.appendChild(acctBlock(e,g.accts.length>1)));
+    b.appendChild(g.accts.length>1?accordion(g.accts):acctBlock(g.accts[0]));
     if(view==='all'){const add=textBtn('ghost addmore','Add another account here',()=>openDlg(null,g.name,{icon:groupIcon(g),color:groupColor(g)}));add.insertAdjacentHTML('afterbegin',IC.plus);b.appendChild(add);}
     sheet.appendChild(b); b.scrollTop=scrollTop;
   }
@@ -372,7 +418,12 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   });
 
   /* ---------- add / edit ---------- */
-  let editing=null;
+  let editing=null, passSuggestion='';
+  function refreshPassSuggestion(){
+    passSuggestion=!editing&&!$('f-pass').value?generate(20,true):'';
+    $('passSuggestionText').textContent=passSuggestion;
+    $('passSuggestion').classList.toggle('hidden',!passSuggestion);
+  }
   function openDlg(e,subject,look){
     editing=e||null;
     $('dlgTitle').textContent=e?'Edit account':'Add account';
@@ -383,6 +434,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     $('f-icon').setCustomValidity(''); $('f-color').setCustomValidity('');
     syncPicker(); drawPreview();
     $('f-pass').value=e?e.pass:''; $('f-notes').value=e?e.notes:'';
+    refreshPassSuggestion();
     dupCheck(); $('dlg').showModal();
     if(matchMedia('(min-width:861px)').matches)(subject&&!e?$('f-user'):$('f-subject')).focus();
   }
@@ -412,8 +464,16 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       if(completion){event.preventDefault();$('f-subject').value=completion;$('f-subject').dispatchEvent(new Event('input',{bubbles:true}));}
     }
   });
+  $('f-pass').addEventListener('input',refreshPassSuggestion);
+  $('f-pass').addEventListener('keydown',event=>{
+    if(event.key==='Tab'&&!event.shiftKey&&passSuggestion&&!$('f-pass').value){
+      event.preventDefault();
+      $('f-pass').value=passSuggestion;
+      $('f-pass').dispatchEvent(new Event('input',{bubbles:true}));
+    }
+  });
   /* live preview of icon + color in the form */
-  function syncPicker(){const c=normalizeHex($('f-color').value);$('f-colorpick').value=c||'#2a2b30';}
+  function syncPicker(){const c=normalizeHex($('f-color').value);$('f-colorpick').value=c||'#2a2b30';$('f-colorclear').classList.toggle('hidden',!$('f-color').value);}
   function drawPreview(){
     const box=$('f-preview'), icon=normalizeIcon($('f-icon').value)||'', color=normalizeHex($('f-color').value)||'';
     const m=iconMark($('f-subject').value.trim()||'?',icon,color,c=>paint(box,c));
@@ -424,8 +484,8 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   let previewT=null;
   $('f-icon').addEventListener('input',()=>{$('f-icon').setCustomValidity('');clearTimeout(previewT);previewT=setTimeout(drawPreview,350);});
   $('f-color').addEventListener('input',()=>{$('f-color').setCustomValidity('');syncPicker();drawPreview();});
-  $('f-colorpick').addEventListener('input',()=>{$('f-color').value=$('f-colorpick').value;$('f-color').setCustomValidity('');drawPreview();});
-  $('f-colorclear').onclick=()=>{$('f-color').value='';syncPicker();drawPreview();};
+  $('f-colorpick').addEventListener('input',()=>{$('f-color').value=$('f-colorpick').value;$('f-color').setCustomValidity('');syncPicker();drawPreview();});
+  $('f-colorclear').onclick=()=>{$('f-color').value='';syncPicker();drawPreview();$('f-color').focus();};
   $('f-subject').addEventListener('input',()=>{clearTimeout(previewT);previewT=setTimeout(drawPreview,200);});
   $('addBtn').onclick=()=>openDlg(); $('addBtnM').onclick=()=>openDlg();
   $('cancelEntry').onclick=()=>$('dlg').close(); $('closeEntry').onclick=()=>$('dlg').close();
@@ -446,6 +506,6 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     $('dlg').close();
     const target=editing.archived?'archived':'all';
     if(view!==target) setView(target);
-    openId=gk(editing); $('q').value=''; await persist(); render(); openSheet(openId); toast('Account saved');
+    openId=gk(editing); openAcct=editing.id; $('q').value=''; await persist(); render(); openSheet(openId); toast('Account saved');
   });
 })();

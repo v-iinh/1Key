@@ -50,6 +50,8 @@ svg{flex:none}
 .icon{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted)}
 .icon:hover{background:var(--raise);color:var(--ink)}
 .icon svg{width:17px;height:17px}
+.icon.bookmark.is-primary,.icon.bookmark.is-primary:hover{color:var(--accent)}
+.icon.bookmark.is-primary svg{fill:var(--accent)}
 
 /* fields */
 label{display:block;font-weight:500;font-size:13px;color:var(--muted);margin:16px 0 6px}
@@ -184,10 +186,25 @@ textarea{min-height:88px;resize:vertical}
 .ph h3{margin:0;font-size:18px;font-weight:650;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ph p{margin:1px 0 0;color:var(--faint);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pb{flex:1;overflow:auto;padding:0 20px 24px;overscroll-behavior:contain}
-.acct{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:4px 14px 14px;margin-top:12px}
+.acct{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:2px 14px 14px}
 .acct:first-child{margin-top:0}
-.acct-h{display:flex;align-items:center;gap:8px;font-weight:600;margin:10px 0 -2px}
-.acct-h .tag{font-size:11px;font-weight:500;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line-2);border-radius:5px;padding:1px 7px}
+.accs{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.acc+.acc{border-top:1px solid var(--line)}
+.acc-h{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;padding:12px 14px;text-align:left;color:var(--ink)}
+.acc-h:hover{background:rgba(255,255,255,.025)}
+.acc-av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--raise);color:var(--muted);font-weight:600;font-size:12.5px;flex:none}
+.acc.on .acc-av{background:var(--accent);color:var(--accent-ink)}
+.acc-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.acc-u{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-h .tag{font-size:11px;font-weight:500;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line-2);border-radius:5px;padding:1px 7px;flex:none}
+.acc-chev{display:grid;color:var(--faint);transition:transform .22s var(--ease)}
+.acc-chev svg{width:16px;height:16px}
+.acc.on .acc-chev{transform:rotate(90deg);color:var(--ink)}
+.acc-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s var(--ease)}
+.acc.on .acc-b{grid-template-rows:1fr}
+.acc-in{min-height:0;overflow:hidden}
+.acc-pad{padding:0 14px 14px}
+.acc-pad>.row:first-child{margin-top:2px}
 .row{margin-top:12px}
 .row .k{font-size:12px;color:var(--faint);margin-bottom:5px}
 .row .v{display:flex;align-items:center;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:var(--r-md);padding:5px 5px 5px 12px;min-height:46px}
@@ -208,20 +225,25 @@ dialog.modal::backdrop{background:rgba(8,8,10,.72)}
 .dh h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.015em}
 .db{padding:4px 22px 22px}
 .dlgbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
-.look{display:flex;gap:16px;align-items:center}
-.lookf{flex:1;min-width:0}
-.preview{flex:none;margin-top:30px}
-.preview .ico{--s:76px;width:76px;height:76px;border-radius:20px;background:var(--tile-bg,var(--raise))}
-.colorrow{display:flex;gap:8px;align-items:center}
-.colorrow input[type=color]{flex:none;width:44px;height:44px;padding:4px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--field);cursor:pointer}
-.colorrow input[type=color]::-webkit-color-swatch-wrapper{padding:0}
-.colorrow input[type=color]::-webkit-color-swatch{border:0;border-radius:7px}
-.colorrow input[type=color]::-moz-color-swatch{border:0;border-radius:7px}
-.colorrow #f-color{font-family:var(--mono);min-width:0}
+.look{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:0 12px}
+.adorn{position:relative}
+.adorn input{padding-left:50px}
+.preview,.adorn input[type=color]{position:absolute;left:7px;top:50%;transform:translateY(-50%);z-index:1}
+.preview .ico{--s:32px;width:32px;height:32px;border-radius:8px;background:var(--tile-bg,var(--raise))}
+.preview .ico[data-mode="mono"]{font-size:13px;letter-spacing:-.02em}
+.adorn input[type=color]{width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.adorn input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.adorn input[type=color]::-webkit-color-swatch{border:0;border-radius:8px}
+.adorn input[type=color]::-moz-color-swatch{border:0;border-radius:8px}
+#f-color{font-family:var(--mono);padding-right:38px}
+.xclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--faint)}
+.xclear:hover{background:var(--raise);color:var(--ink)}
+.xclear svg{width:14px;height:14px}
+@media (max-width:520px){.look{grid-template-columns:minmax(0,1fr) 158px;gap:0 10px}.adorn input{padding-left:46px}.preview,.adorn input[type=color]{left:6px}#f-color{padding-right:32px}}
+@media (max-width:380px){.look{grid-template-columns:1fr}}
 .note:empty{display:none}
-.passwrap{position:relative}
-.passwrap input{font-family:var(--mono);padding-right:100px}
-.passwrap .btn{position:absolute;right:5px;top:50%;transform:translateY(-50%)}
+.passwrap input{font-family:var(--mono);padding-right:13px}
+.passwrap .suggest-ghost{font-family:var(--mono)}
 .genout{margin-top:14px;background:var(--field);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;font:500 17px/1.45 var(--mono);word-break:break-all;min-height:60px}
 .genrow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px}
 .genrow label{margin:0;color:var(--ink);font-size:14px;display:flex;align-items:center;gap:8px}
@@ -292,7 +314,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
   .ph{padding:14px 12px 16px 18px}
   .ph .close{background:var(--raise);border-radius:50%;width:32px;height:32px}
   .pb{padding:0 16px 20px}
-  .acct .actions .btn{flex:1;padding:10px 12px}
+  .acct .actions .btn,.acc .actions .btn{flex:1;padding:10px 12px}
+  .acc-h{padding:14px}
 
   dialog.modal{width:100%;max-width:none;max-height:calc(100dvh - 40px);margin:auto 0 0;border-radius:24px 24px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
   dialog.modal[open]{animation:inUp .32s var(--ease)}
@@ -412,29 +435,33 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
         <span class="suggest-ghost hidden" id="nameSuggestion" aria-hidden="true"><span id="nameSuggestionPrefix"></span><span class="suffix" id="nameSuggestionSuffix"></span></span>
       </div>
       <p class="note hidden" id="dupNote"></p>
+      <label for="f-user">Username or email</label>
+      <input id="f-user" autocapitalize="off" spellcheck="false">
+      <label for="f-pass">Password</label>
+      <div class="passwrap suggest-wrap">
+        <input id="f-pass" type="text" autocapitalize="off" spellcheck="false">
+        <span class="suggest-ghost hidden" id="passSuggestion" aria-hidden="true"><span class="suffix" id="passSuggestionText"></span></span>
+      </div>
+      <label for="f-notes">Notes</label>
+      <textarea id="f-notes" placeholder="Recovery codes, security questions, PINs"></textarea>
       <div class="look">
-        <span class="preview" id="f-preview" aria-hidden="true"></span>
-        <div class="lookf">
+        <div class="fld">
           <label for="f-icon">Icon URL</label>
-          <input id="f-icon" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…/logo.svg">
-          <label for="f-color">Background color</label>
-          <div class="colorrow">
+          <div class="adorn">
+            <span class="preview" id="f-preview" aria-hidden="true"></span>
+            <input id="f-icon" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…/logo.svg">
+          </div>
+        </div>
+        <div class="fld">
+          <label for="f-color">Background</label>
+          <div class="adorn">
             <input type="color" id="f-colorpick" aria-label="Pick background color" value="#2a2b30">
             <input id="f-color" autocapitalize="off" spellcheck="false" placeholder="#24292f">
-            <button class="btn ghost sm" type="button" id="f-colorclear">Clear</button>
+            <button class="xclear hidden" type="button" id="f-colorclear" aria-label="Clear color"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
           </div>
         </div>
       </div>
       <p class="note" id="f-iconNote" role="status"></p>
-      <label for="f-user">Username or email</label>
-      <input id="f-user" autocapitalize="off" spellcheck="false">
-      <label for="f-pass">Password</label>
-      <div class="passwrap">
-        <input id="f-pass" type="text" autocapitalize="off" spellcheck="false">
-        <button class="btn ghost sm" type="button" id="fillGen">Generate</button>
-      </div>
-      <label for="f-notes">Notes</label>
-      <textarea id="f-notes" placeholder="Recovery codes, security questions, PINs"></textarea>
       <div class="dlgbtns">
         <button class="btn ghost" type="button" id="cancelEntry">Cancel</button>
         <button class="btn" type="submit">Save account</button>
