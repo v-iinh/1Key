@@ -14,7 +14,15 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
   const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   const vaultRef=()=>doc(db,'users',auth.currentUser.uid,'vault','main');
-  function show(which){['boot','signin','lock','vault'].forEach(id=>$(id).classList.toggle('hidden',id!==which));}
+  function show(which){['boot','signin','lock','vault'].forEach(id=>$(id).classList.toggle('hidden',id!==which));if(which!=='boot')clearTimeout(bootSlow);}
+  /* Loading screen: say what's happening, and say so if it's taking unusually long. */
+  let bootSlow=null;
+  function booting(msg){
+    show('boot'); $('boot').classList.remove('slow'); $('bootMsg').textContent=msg;
+    clearTimeout(bootSlow);
+    bootSlow=setTimeout(()=>{$('boot').classList.add('slow');$('bootMsg').textContent='This is taking longer than usual. Check your connection.';notify('warning','Slow to connect','Firebase took more than 10 seconds to respond.');},10000);
+  }
+  booting('Starting up');
   function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);}
 
   /* ---------- notifications ----------
@@ -122,6 +130,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
 
   onAuthStateChanged(auth,async user=>{
     if(!user){show('signin');return;}
+    booting('Loading your vault');
     try{ const snap=await getDoc(vaultRef()); remote=snap.exists()?snap.data():null; }
     catch(x){
       if(x.code==='permission-denied'){ await signOut(auth); show('signin'); $('siErr').textContent='This Google account does not have access to this vault.'; }
@@ -143,7 +152,8 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   $('lockForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const pw=$('mp').value, err=$('lockErr'), fresh=!remote; err.textContent='';
-    const btn=$('lockBtn'); btn.disabled=true;
+    const btn=$('lockBtn'), label=btn.textContent; btn.disabled=true;
+    btn.innerHTML='<span class="spin" aria-hidden="true"></span>'+(fresh?'Creating vault…':'Unlocking…');
     try{
       if(fresh){
         if(pw.length<8){err.textContent='Use at least 8 characters.';return;}
@@ -163,7 +173,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       }
       $('mp').value=$('mp2').value='';
       showVault();
-    }finally{btn.disabled=false;}
+    }finally{btn.disabled=false;btn.textContent=label;}
   });
 
   function showVault(){ show('vault'); $('q').value=''; openId=null; render(); if(matchMedia('(min-width:861px)').matches) $('q').focus(); resetIdle(); }
@@ -271,7 +281,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   }
   function genPaint(){const n=+$('genLen').value;$('genLenOut').textContent=n;$('genOut').textContent=generate(n,$('genSym').checked);}
   function openGen(){genPaint();$('gen').showModal();}
-  $('genBtn').onclick=openGen; $('genBtnM').onclick=openGen;
+  $('genBtnM').onclick=openGen;
   $('genLen').oninput=genPaint; $('genSym').onchange=genPaint; $('genNew').onclick=genPaint;
   $('closeGen').onclick=()=>$('gen').close();
   $('genCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('genOut').textContent);toast('Password copied');}catch(e){toast('Copy is blocked. Select the password and copy it instead.');}};
@@ -329,22 +339,48 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   const byName=(a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'});
 
   function setView(v){
-    view=v; closeSheet(true); picked.clear();
+    view=v; closeSheet(true); picked.clear(); if(filterOpen()) setFilterOpen(false);
     document.querySelectorAll('[data-view]').forEach(b=>{const on=b.classList.contains('tab')?(b.dataset.view==='archived')===(v==='archived'):b.dataset.view===v;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');});
     render(); window.scrollTo({top:0});
   }
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt.types.clear();if(b.dataset.type)filt.types.add(b.dataset.type);render();if(filterOpen())buildFilter();});
   function setLayout(l){layout=l;try{localStorage.setItem('1key.layout',l);}catch(e){}render();}
   document.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>setLayout(b.dataset.layout));
+
+  /* ---------- filters (All items only) ---------- */
+  const filt={types:new Set(),flags:new Set(),sort:'az'};
+  let reuse=new Map();
+  const FLAGS=[
+    {k:'reused',label:'Reused password',test:e=>typeOf(e)==='login'&&!!e.pass&&(reuse.get(e.pass)||0)>1},
+    {k:'nopass',label:'No password',test:e=>typeOf(e)==='login'&&!e.pass},
+    {k:'nouser',label:'No username',test:e=>typeOf(e)==='login'&&!e.user},
+    {k:'notes',label:'Has notes',test:e=>!!(e.notes||'').trim()},
+    {k:'noicon',label:'No icon',test:e=>!e.icon}
+  ];
+  const SORTS=[['az','Name A–Z'],['za','Name Z–A'],['most','Most items']];
+  const filterable=()=>view==='all'||view==='archived';
+  const filtering=()=>filterable()&&(filt.types.size>0||filt.flags.size>0);
+  const filterCount=()=>filt.types.size+filt.flags.size+(filt.sort!=='az'?1:0);
+  function countReuse(){reuse=new Map();entries.forEach(e=>{if(typeOf(e)==='login'&&e.pass)reuse.set(e.pass,(reuse.get(e.pass)||0)+1);});}
+  function passFilter(e){
+    if(!filterable()) return true;
+    if(filt.types.size&&!filt.types.has(typeOf(e))) return false;
+    for(const k of filt.flags){const f=FLAGS.find(x=>x.k===k);if(f&&!f.test(e))return false;}
+    return true;
+  }
+  function clearFilters(){filt.types.clear();filt.flags.clear();filt.sort='az';}
 
   function visibleGroups(){
     const q=$('q').value.trim().toLowerCase();
     const inView=e=>view==='archived'?e.archived:(!e.archived&&(view==='all'||typeOf(e)===view));
     const text=e=>[e.subject,e.user,e.notes,fv(e,'holder'),fv(e,'acctType'),typeOf(e)==='card'?cardBrand(fv(e,'number')):''].join(' ').toLowerCase();
-    const hits=entries.filter(e=>inView(e)&&(!q||text(e).includes(q)));
+    countReuse();
+    const hits=entries.filter(e=>inView(e)&&passFilter(e)&&(!q||text(e).includes(q)));
     const groups=new Map();
     hits.forEach(e=>{const k=gk(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e);});
-    return [...groups.entries()].map(([k,accts])=>({k,accts:accts.sort((a,b)=>Number(!!b.primary)-Number(!!a.primary)||byName(summary(a),summary(b))),name:accts[0].subject.trim(),type:typeOf(accts[0])})).sort((a,b)=>byName(a.name,b.name));
+    return [...groups.entries()].map(([k,accts])=>({k,accts:accts.sort((a,b)=>Number(!!b.primary)-Number(!!a.primary)||byName(summary(a),summary(b))),name:accts[0].subject.trim(),type:typeOf(accts[0])}))
+      .sort((a,b)=>filterable()&&filt.sort==='za'?byName(b.name,a.name):filterable()&&filt.sort==='most'?(b.accts.length-a.accts.length)||byName(a.name,b.name):byName(a.name,b.name));
   }
 
   function render(){
@@ -353,24 +389,27 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     document.querySelectorAll('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===layout));
     const active=entries.filter(e=>!e.archived), nAll=active.length, nArch=entries.length-nAll;
     $('nAll').textContent=nAll||''; $('nArch').textContent=nArch||'';
-    TYPE_ORDER.forEach(t=>{const c=active.filter(e=>typeOf(e)===t).length;$('n-'+t).textContent=c||'';});
     $('viewTitle').textContent=view==='archived'?'Archived':view==='all'?'All items':TYPES[view].plural;
-    $('chips').classList.toggle('hidden',view==='archived');
+    $('chips').querySelectorAll('button').forEach(b=>{const t=b.dataset.type;b.setAttribute('aria-pressed',t?filt.types.size===1&&filt.types.has(t):!filt.types.size);});
     const groups=visibleGroups();
     const n=groups.reduce((s,g)=>s+g.accts.length,0);
-    $('count').textContent=n+(n===1?' item':' items');
+    const total=filtering()?entries.filter(e=>view==='archived'?e.archived:!e.archived).length:null;
+    $('count').textContent=total!==null?n+' of '+total+' items':n+(n===1?' item':' items');
+    paintFilterBar();
 
     if(!groups.length){
       const box=el('div','empty');
       let msg;
       const T=TYPES[view];
-      if(q) msg='Nothing matches “'+$('q').value.trim()+'”. Search looks in names, usernames, cardholder names and notes.';
+      if(filtering()&&!q) msg='Nothing matches these filters.';
+      else if(q) msg='Nothing matches “'+$('q').value.trim()+'”. Search looks in names, usernames, cardholder names and notes.';
       else if(view==='archived') msg='Nothing is archived. Archive an item to keep it out of your main list without deleting it.';
       else if(!entries.length) msg='Your vault is empty. Add a login, card, bank account or note to get started.';
       else if(T&&!entries.some(e=>typeOf(e)===view)) msg='No '+T.plural.toLowerCase()+' yet.';
       else if(T) msg='Every '+T.noun+' is archived. Open Archived to see them.';
       else msg='Everything is archived. Open Archived to see it.';
       box.appendChild(el('p',null,msg));
+      if(filtering()){const b=textBtn('ghost','Clear filters',()=>{clearFilters();render();});box.appendChild(b);}
       if(!q&&view!=='archived'&&(!entries.length||(TYPES[view]&&!entries.some(e=>typeOf(e)===view)))){const b=textBtn('',TYPES[view]?'Add '+TYPES[view].noun:'Add item',()=>openDlg());b.insertAdjacentHTML('afterbegin',IC.plus);box.appendChild(b);}
       grid.appendChild(box);
     }
@@ -403,12 +442,66 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     if(selecting) paintBulk();
   }
 
+  function paintFilterBar(){
+    const on=filterable(), n=filterCount();
+    $('filterBtn').classList.toggle('hidden',!on);
+    $('filterCount').textContent=n; $('filterCount').classList.toggle('hidden',!n);
+    $('filterBtn').setAttribute('aria-label',n?'Filter, '+n+' active':'Filter');
+    const bar=$('activeF'); bar.textContent='';
+    const pills=[];
+    if(on){
+      filt.types.forEach(t=>pills.push([TYPES[t].plural,()=>filt.types.delete(t)]));
+      filt.flags.forEach(k=>pills.push([FLAGS.find(f=>f.k===k).label,()=>filt.flags.delete(k)]));
+      if(filt.sort!=='az') pills.push([SORTS.find(x=>x[0]===filt.sort)[1],()=>{filt.sort='az';}]);
+    }
+    pills.forEach(([label,off])=>{const b=el('button','af');b.type='button';b.append(label);b.insertAdjacentHTML('beforeend',IC.close);b.setAttribute('aria-label','Remove filter: '+label);b.onclick=()=>{off();render();if(filterOpen())buildFilter();};bar.appendChild(b);});
+    if(pills.length>1){const c=el('button','af-clear','Clear all');c.type='button';c.onclick=()=>{clearFilters();render();if(filterOpen())buildFilter();};bar.appendChild(c);}
+    bar.classList.toggle('hidden',!pills.length);
+  }
+  const filterOpen=()=>!$('filterPop').classList.contains('hidden');
+  function buildFilter(){
+    const active=entries.filter(e=>view==='archived'?e.archived:!e.archived);
+    const T=$('fpTypes'); T.textContent='';
+    TYPE_ORDER.forEach(t=>{
+      const b=el('button','fp-opt'); b.type='button'; b.innerHTML=IC[TYPES[t].icon]; b.append(TYPES[t].short||TYPES[t].plural);
+      b.setAttribute('aria-pressed',filt.types.has(t));
+      b.onclick=()=>{filt.types.has(t)?filt.types.delete(t):filt.types.add(t);render();buildFilter();};
+      T.appendChild(b);
+    });
+    countReuse();
+    const F=$('fpFlags'); F.textContent='';
+    FLAGS.forEach(f=>{
+      const l=el('label','fp-check'), c=el('input'); c.type='checkbox'; c.checked=filt.flags.has(f.k);
+      c.onchange=()=>{c.checked?filt.flags.add(f.k):filt.flags.delete(f.k);render();};
+      l.append(c,f.label); l.appendChild(el('span','n',String(active.filter(f.test).length))); F.appendChild(l);
+    });
+    const S=$('fpSort'); S.textContent=''; S.setAttribute('role','radiogroup'); S.setAttribute('aria-label','Sort');
+    SORTS.forEach(([k,label])=>{
+      const b=el('button','fp-opt',label); b.type='button'; b.setAttribute('role','radio'); b.setAttribute('aria-checked',filt.sort===k);
+      b.onclick=()=>{filt.sort=k;render();buildFilter();};
+      S.appendChild(b);
+    });
+    $('fpClear').disabled=!filterCount();
+  }
+  function setFilterOpen(open){
+    if(open&&selecting) setSelecting(false);
+    $('filterPop').classList.toggle('hidden',!open); $('fpScrim').classList.toggle('hidden',!open);
+    $('filterBtn').setAttribute('aria-expanded',open);
+    if(open){buildFilter();$('filterPop').querySelector('button')?.focus();}
+  }
+  $('filterBtn').onclick=()=>setFilterOpen(!filterOpen());
+  $('fpDone').onclick=()=>{setFilterOpen(false);$('filterBtn').focus();};
+  $('fpClear').onclick=()=>{clearFilters();render();buildFilter();};
+  $('fpScrim').onclick=()=>setFilterOpen(false);
+  document.addEventListener('pointerdown',e=>{if(filterOpen()&&!e.target.closest('#filterPop,#filterBtn,#fpScrim'))setFilterOpen(false);});
+
   /* ---------- select mode ---------- */
+  const SELECT_ICON=$('selectBtn').querySelector('svg').outerHTML;
   const visibleIds=()=>visibleGroups().flatMap(g=>g.accts.map(a=>a.id));
   function setSelecting(on){
     selecting=on; picked.clear();
     document.body.classList.toggle('selecting',on);
-    $('selectBtn').setAttribute('aria-pressed',on); $('selectBtn').textContent=on?'Cancel':'Select';
+    $('selectBtn').setAttribute('aria-pressed',on); $('selectBtn').innerHTML=(on?IC.close:SELECT_ICON)+'<span>'+(on?'Cancel':'Select')+'</span>';
     $('bulkbar').classList.toggle('hidden',!on);
     if(on) closeSheet(true);
     resetBulkDelete(); render();
@@ -620,6 +713,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     if(e.key==='Escape'){
       if(e.repeat) return;
       e.preventDefault();
+      if(filterOpen()){setFilterOpen(false);$('filterBtn').focus();return;}
       if(selecting){setSelecting(false);return;}
       if(escapeTimer!==null){
         clearTimeout(escapeTimer);
