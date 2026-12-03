@@ -35,10 +35,10 @@ Each self-hosted instance is restricted to the single verified email in its conf
 ## Local preview
 
 ```bash
-npx firebase-tools emulators:start --only hosting --project YOUR_PROJECT_ID
+node scripts/dev.mjs
 ```
 
-Open `http://127.0.0.1:5000`. Hosting is local, but authentication and Firestore still use the configured Firebase project. Add `localhost` and `127.0.0.1` under **Authentication > Settings > Authorized domains** for local sign-in.
+The script reads `projectId` from `public/firebase-config.js` and starts the Hosting emulator for that project. Open `http://127.0.0.1:5000`. Hosting is local, but authentication and Firestore still use the configured Firebase project. Add `localhost` and `127.0.0.1` under **Authentication > Settings > Authorized domains** for local sign-in.
 
 ## First use
 
@@ -72,6 +72,7 @@ Open `http://127.0.0.1:5000`. Hosting is local, but authentication and Firestore
 
 - `public/firebase-config.example.js`: safe config template to copy and fill in locally.
 - `public/firebase-config.js`: per-instance Firebase config and allowed email; gitignored.
+- `scripts/dev.mjs`: starts the local Hosting emulator using the configured project.
 - `scripts/deploy.mjs`: generates the configured rules and deploys Hosting plus Firestore rules.
 - `firestore.rules`: source rules template; the deploy script substitutes the configured email.
 - `firebase.json`: Hosting configuration and security headers.
