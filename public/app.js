@@ -352,14 +352,14 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function field(label,value,opts={}){
     const row=el('div','row'); row.appendChild(el('div','k',label));
     const v=el('div','v');
-    const val=el('div','val'+(opts.notes?' notes':'')+(opts.plain?' plain':''));
+    const val=el(opts.secret?'input':'div','val'+(opts.notes?' notes':'')+(opts.plain?' plain':''));
+    if(opts.secret){val.type='password';val.readOnly=true;val.autocomplete='off';val.setAttribute('aria-label',label);}
     let shown=!(opts.secret||opts.mask);
-    const hidden=()=>opts.mask?MASK[opts.mask](value):'\u2022'.repeat(Math.min(value.length,opts.notes?12:10));
+    const hidden=()=>MASK[opts.mask](value);
     const draw=()=>{
       val.classList.toggle('none',!value);
-      val.classList.toggle('mask',!!value&&!shown&&!opts.mask);
-      if(value&&!shown&&!opts.mask) val.replaceChildren(...Array.from({length:Math.min(value.length,opts.notes?12:10)},()=>el('span','mask-dot','•')));
-      else val.textContent=value?(shown?(opts.show?opts.show(value):value):hidden()):'None';
+      if(opts.secret){val.type=shown?'text':'password';val.value=value||'';val.placeholder=value?'':'None';}
+      else{val.classList.toggle('mask',!!value&&!shown&&!opts.mask);val.textContent=value?(shown?(opts.show?opts.show(value):value):hidden()):'None';}
     };
     draw(); v.appendChild(val);
     if(value&&(!opts.notes||opts.secret)){
