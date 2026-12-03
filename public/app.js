@@ -190,10 +190,10 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     iconState.set(url,p); return p;
   }
   /* Builds the icon square and reports the colors to use through apply(colors). */
-  function iconMark(name,icon,color,apply,glyph){
+  function iconMark(name,icon,color,apply){
     const ico=el('span','ico'); ico.setAttribute('aria-hidden','true');
     const bg=color?colorsFor(color):null;
-    const showMono=()=>{if(glyph){ico.innerHTML=glyph;ico.dataset.mode='glyph';}else{ico.textContent=monogram(name);ico.dataset.mode='mono';}apply(bg||monoColors(name));};
+    const showMono=()=>{ico.textContent=monogram(name);ico.dataset.mode='mono';apply(bg||monoColors(name));};
     const showImg=()=>{const img=new Image();img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';img.src=icon;ico.textContent='';ico.appendChild(img);ico.dataset.mode='img';apply(bg||NEUTRAL);};
     const state=icon?iconState.get(icon):false;
     if(!icon||state===false){showMono();return ico;}
@@ -273,8 +273,6 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       default:return e.user||'No username';
     }
   }
-  const glyphFor=e=>typeOf(e)==='login'?null:IC[TYPES[typeOf(e)].icon];
-
   /* ---------- view state ---------- */
   let view='all', openId=null, layout='grid';
   try{ if(localStorage.getItem('1key.layout')==='list') layout='list'; }catch(e){}
@@ -331,13 +329,13 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       const t=el('button','tile'); t.type='button'; t.dataset.k=g.k;
       if(view==='archived') t.classList.add('arch');
       t.setAttribute('aria-label',g.name+', '+TYPES[g.type].label+(g.accts.length>1?', '+g.accts.length+' items':''));
-      t.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(t,c),glyphFor(g.accts[0])));
+      t.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(t,c)));
       const tx=el('span','tx');
       tx.appendChild(el('span','nm',g.name));
       tx.appendChild(el('span','sub',g.accts.length>1?g.accts.length+' '+(g.type==='login'?'accounts':'items'):summary(g.accts[0])));
       t.appendChild(tx);
       const meta=el('span','meta');
-      if(g.type!=='login'&&!TYPES[view]){const c=el('span','chip kind');c.innerHTML=IC[TYPES[g.type].icon];c.title=TYPES[g.type].label;meta.appendChild(c);}
+      if(!TYPES[view]){const c=el('span','chip kind');c.innerHTML=IC[TYPES[g.type].icon];c.title=TYPES[g.type].label;meta.appendChild(c);}
       if(g.accts.length>1){const c=el('span','chip count');c.innerHTML=IC.user;c.append(String(g.accts.length));meta.appendChild(c);}
       t.appendChild(meta);
       if(q&&!g.name.toLowerCase().includes(q)){const m=g.accts.some(a=>(a.user||'').toLowerCase().includes(q))?'Username match':'Details match';t.appendChild(el('span','chip found',m));}
@@ -476,7 +474,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     sheet.textContent='';
     sheet.appendChild(el('div','grab'));
     const h=el('div','ph');
-    h.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(h,c),glyphFor(g.accts[0])));
+    h.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(h,c)));
     const t=el('div','t'); const h3=el('h3',null,g.name); h3.id='sheetTitle'; t.appendChild(h3);
     t.appendChild(el('p',null,g.accts.length>1?g.accts.length+' '+TYPES[g.type].plural.toLowerCase():(g.accts[0].archived?'Archived':TYPES[g.type].label)));
     h.appendChild(t);
@@ -640,7 +638,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function syncPicker(){const c=normalizeHex($('f-color').value);$('f-colorpick').value=c||'#2a2b30';$('f-colorclear').classList.toggle('hidden',!$('f-color').value);}
   function drawPreview(){
     const box=$('f-preview'), icon=normalizeIcon($('f-icon').value)||'', color=normalizeHex($('f-color').value)||'';
-    const m=iconMark($('f-subject').value.trim()||'?',icon,color,c=>paint(box,c),formType==='login'?null:IC[TYPES[formType].icon]);
+    const m=iconMark($('f-subject').value.trim()||'?',icon,color,c=>paint(box,c));
     box.textContent=''; box.appendChild(m);
     if(icon&&iconState.get(icon)!==true) loadIcon(icon).then(ok=>{if(normalizeIcon($('f-icon').value)===icon)$('f-iconNote').textContent=ok?'':'That image didn’t load. Check that the link points straight to an image.';});
     else $('f-iconNote').textContent='';
