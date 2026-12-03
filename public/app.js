@@ -355,7 +355,12 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const val=el('div','val'+(opts.notes?' notes':'')+(opts.plain?' plain':''));
     let shown=!(opts.secret||opts.mask);
     const hidden=()=>opts.mask?MASK[opts.mask](value):'\u2022'.repeat(Math.min(value.length,opts.notes?12:10));
-    const draw=()=>{val.classList.toggle('none',!value);val.classList.toggle('mask',!!value&&!shown&&!opts.mask);val.textContent=value?(shown?(opts.show?opts.show(value):value):hidden()):'None';};
+    const draw=()=>{
+      val.classList.toggle('none',!value);
+      val.classList.toggle('mask',!!value&&!shown&&!opts.mask);
+      if(value&&!shown&&!opts.mask) val.replaceChildren(...Array.from({length:Math.min(value.length,opts.notes?12:10)},()=>el('span','mask-dot','•')));
+      else val.textContent=value?(shown?(opts.show?opts.show(value):value):hidden()):'None';
+    };
     draw(); v.appendChild(val);
     if(value&&(!opts.notes||opts.secret)){
       if(opts.secret||opts.mask){const s=iconBtn('eye','Show '+label.toLowerCase(),()=>{shown=!shown;s.innerHTML=IC[shown?'eyeOff':'eye'];const l=(shown?'Hide ':'Show ')+label.toLowerCase();s.setAttribute('aria-label',l);s.title=l;draw();});v.appendChild(s);}
@@ -508,8 +513,25 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   })();
 
   $('q').addEventListener('input',()=>render());
+  let escapeTimer=null;
   document.addEventListener('keydown',e=>{
     if($('vault').classList.contains('hidden')||document.querySelector('dialog[open]')) return;
+    if(e.key==='Escape'){
+      if(e.repeat) return;
+      e.preventDefault();
+      if(escapeTimer!==null){
+        clearTimeout(escapeTimer);
+        escapeTimer=null;
+        doSignOut().catch(()=>toast('Sign out failed. Try again.'));
+      }else{
+        toast('Press Escape again to sign out');
+        escapeTimer=setTimeout(()=>{
+          escapeTimer=null;
+          if(!$('vault').classList.contains('hidden')&&!document.querySelector('dialog[open]')) lock();
+        },600);
+      }
+      return;
+    }
     const typing=/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
     if(e.key==='/'&&!typing){e.preventDefault();$('q').focus();}
   });
