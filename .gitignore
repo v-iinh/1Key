@@ -6,6 +6,9 @@
 /public/firebase-config.js
 *service-account*.json
 firebase-adminsdk-*.json
+/.firebase/
+/.firebase-deploy-*.json
+/.firestore-rules-*.tmp
 
 # Private keys and signing credentials
 *.pem

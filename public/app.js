@@ -133,7 +133,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     booting('Loading your vault');
     try{ const snap=await getDoc(vaultRef()); remote=snap.exists()?snap.data():null; }
     catch(x){
-      if(x.code==='permission-denied'){ await signOut(auth); show('signin'); $('siErr').textContent='This Google account does not have access to this vault.'; }
+      if(x.code==='permission-denied'){ await signOut(auth); show('signin'); $('siErr').textContent='Firestore denied access. Check the signed-in Google account and ensure the latest rules are deployed to the configured Firebase project.'; }
       else{ show('signin'); $('siErr').textContent='Could not reach the vault. Check your connection and try again.'; notify('error','Couldn’t load the vault',describe(x)); }
       return;
     }
