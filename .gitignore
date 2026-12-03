@@ -1,0 +1,21 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+/public/firebase-config.js
+*service-account*.json
+firebase-adminsdk-*.json
+
+# Private keys and signing credentials
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local Firebase debug output
+firebase-debug.log*
+ui-debug.log*
+
+# macOS
+.DS_Store

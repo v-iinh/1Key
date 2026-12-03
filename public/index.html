@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keeper</title>
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="favicon.ico?v=2" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000000; --panel:#0c0c0c; --raise:#141414; --field:#070707; --line:#2a2a2a;
+  --ink:#ffffff; --muted:#a3a3a3; --accent:#ffc600; --accent-ink:#000000; --moon:#ffc600; --danger:#ff6b5e;
+  --sans:"Google Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark; box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 .98rem/1.55 var(--sans);min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--moon);outline-offset:2px}
+.hidden{display:none!important}
+.wrap{width:100%;max-width:620px;margin:0 auto;padding:24px 16px 24px}
+
+#signin,#lock{min-height:84vh;display:grid;place-items:center}
+.lockcard{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px;text-align:center}
+.lockcard .ring{width:76px;height:76px;margin:0 auto 18px;border-radius:50%;border-color:var(--accent)!important;display:grid;place-items:center;background:var(--field);border:1px solid var(--line);box-shadow:0 0 48px rgba(255,198,0,.22),inset 0 0 18px rgba(255,198,0,.06)}
+.lockcard .ring{color:var(--moon);font-size:30px}
+.lockcard svg{width:32px;height:32px}
+h1{font-size:1.9rem;line-height:1.1;margin:0 0 8px;font-weight:700;letter-spacing:-.03em}
+.sub{color:var(--muted);margin:0 0 0px;font-size:.92rem}
+label{display:block;font-weight:600;font-size:.82rem;color:var(--muted);margin:16px 0 6px;text-align:left}
+input,textarea{width:100%;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:13px 15px;transition:border-color .15s}
+input:focus,textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(255,198,0,.2)}
+input::placeholder{color:#666666}
+textarea{min-height:92px;resize:vertical}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{background:var(--raise);filter:none}
+.btn.danger{background:transparent;border:1px solid rgba(255,107,94,.5);color:var(--danger)}
+.btn.small{padding:8px 13px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.6}
+.full{width:100%;margin-top:22px}
+.err{color:var(--danger);margin:0px 0 0;font-size:.88rem}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.bar h2{margin:0;font-size:1.3rem;font-weight:700;letter-spacing:-.02em}
+.bar div{display:flex;gap:8px}
+.search{position:relative;margin-bottom:18px}
+.search input{padding:17px 18px 17px 50px;font-size:1.05rem;border-radius:16px;background:var(--panel)}
+.search svg{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .15s}
+.item:hover{border-color:#4a4a4a}
+.item.open{border-color:var(--accent);background:var(--raise)}
+.subject{width:100%;text-align:left;background:none;border:0;padding:14px 16px;font-weight:600;font-size:1rem;cursor:pointer;display:flex;align-items:center;gap:14px}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{color:var(--muted);font-size:1.3rem;transition:transform .15s}
+.item.open>.subject .chev{transform:rotate(90deg);color:var(--accent)}
+.detail{padding:2px 16px 18px}
+.row{margin-top:14px}
+.row .k{font-size:.78rem;color:var(--muted);margin-bottom:6px}
+.row .v{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;min-height:48px}
+.val{font-family:var(--mono);font-size:.9rem;word-break:break-all;flex:1;min-width:0}
+.val.notes{font-family:var(--sans);white-space:pre-wrap;padding:6px 0}
+.acts{display:flex;gap:6px}
+.actions{display:flex;gap:8px;margin-top:18px}
+.empty{color:var(--muted);text-align:center;padding:44px 12px}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:.88rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s}
+.toast.show{opacity:1}
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);width:min(520px,calc(100% - 24px));padding:24px}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+dialog h3{margin:0 0 2px;font-size:1.25rem;letter-spacing:-.02em}
+.dlgbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px 2px 14px;color:var(--muted);font-size:.85rem}
+.grp{color:var(--accent);font-weight:700;font-size:.82rem;padding:10px 4px 0}
+.tag{font-size:.7rem;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:2px 8px;flex:none}
+.hint{display:block;color:var(--muted);font-weight:400;font-size:.76rem}
+.item.arch{opacity:.72}
+#archToggle[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.acct+.acct{border-top:1px solid var(--line)}
+.acct-h{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;padding:13px 0;font-weight:600;text-align:left;cursor:pointer}
+.acct.on .chev{transform:rotate(90deg);color:var(--accent)}
+.acct.on{padding-bottom:6px}
+.note{color:var(--muted);font-size:.82rem;margin:8px 0 0;text-align:left}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;margin-top:10px;font-size:.85rem}
+.lockcard .btn svg{width:1em;height:1em;margin-right:8px;vertical-align:-.125em}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js" crossorigin="anonymous" defer></script>
+</head>
+<body>
+<div class="wrap">
+
+<p id="boot" class="sub" style="text-align:center;padding-top:30vh">Loading…</p>
+
+<section id="signin" class="hidden">
+  <div class="lockcard">
+    <div class="ring"><i class="fa-solid fa-key" aria-hidden="true"></i></div>
+    <h1>Keeper</h1>
+    <p class="sub">Sign in with Google to reach your encrypted vault.</p>
+    <button class="btn full" id="googleBtn" type="button"><i class="fa-brands fa-google" aria-hidden="true"></i> Continue with Google</button>
+    <p class="err" id="siErr" role="alert"></p>
+  </div>
+</section>
+
+<section id="lock" class="hidden">
+  <form class="lockcard" id="lockForm" autocomplete="off">
+    <div class="ring"><i class="fa-solid fa-user-lock" aria-hidden="true"></i></div>
+    <h1>Keeper</h1>
+    <p class="sub" id="lockSub"></p>
+    <label for="mp" id="mpLabel">Master password</label>
+    <input id="mp" type="password" autocomplete="current-password" required>
+    <div id="confirmWrap" class="hidden">
+      <label for="mp2">Confirm master password</label>
+      <input id="mp2" type="password" autocomplete="new-password">
+    </div>
+    <button class="btn full" id="lockBtn" type="submit"></button>
+    <p class="err" id="lockErr" role="alert"></p>
+    <button type="button" class="linkbtn" id="signOutBtn">Sign out of this device</button>
+  </form>
+</section>
+
+<section id="vault" class="hidden">
+  <div class="bar">
+    <h2>Keeper</h2>
+    <div>
+      <button class="btn small" id="addBtn" type="button">Add account</button>
+      <button class="btn ghost small" id="lockNow" type="button">Lock</button>
+    </div>
+  </div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off">
+  </div>
+  <div class="tools"><span id="count"></span><button class="btn ghost small" id="archToggle" type="button" aria-pressed="false">Show archived</button></div>
+  <div class="list" id="list"></div>
+</section>
+</div>
+
+<dialog id="dlg">
+  <form id="entryForm" method="dialog" autocomplete="off">
+    <h3 id="dlgTitle">Add account</h3>
+    <label for="f-subject">Subject</label>
+    <input id="f-subject" required>
+    <datalist id="subjects"></datalist>
+    <p class="note hidden" id="dupNote"></p>
+    <label for="f-user">Username</label>
+    <input id="f-user" autocapitalize="off" spellcheck="false">
+    <label for="f-pass">Password</label>
+    <input id="f-pass" type="text" autocapitalize="off" spellcheck="false" style="font-family:var(--mono)">
+    <label for="f-notes">Notes</label>
+    <textarea id="f-notes"></textarea>
+    <div class="dlgbtns">
+      <button class="btn ghost" type="button" id="cancelEntry">Cancel</button>
+      <button class="btn" type="submit">Save account</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

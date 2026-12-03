@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One encrypted vault document per signed-in user. Nothing else is readable or writable.
+    match /users/{uid}/vault/main {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && request.auth.token.email.lower() == 'officiallyvt@gmail.com';
+      }
+      function valid() {
+        return request.resource.data.keys().hasOnly(['salt','iv','data','iter','version','updatedAt'])
+          && request.resource.data.keys().hasAll(['salt','iv','data','iter','version'])
+          && request.resource.data.data is string && request.resource.data.data.size() < 900000
+          && request.resource.data.version is int;
+      }
+      allow read: if owner();
+      allow create: if owner() && valid() && request.resource.data.version == 1;
+      allow update: if owner() && valid() && request.resource.data.version == resource.data.version + 1;
+      allow delete: if false;
+    }
+  }
+}
