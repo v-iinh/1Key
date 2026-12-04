@@ -140,7 +140,7 @@ export function useVaultActions() {
   }, [closeDialog, setView]);
 
   /** Adds imported items. A name that had no look picks up the one from the file. Reverts if the save fails. */
-  const importItems = useCallback(async (pending: VaultItem[]): Promise<boolean> => {
+  const importItems = useCallback(async (pending: VaultItem[], source: 'csv' | 'backup' = 'csv'): Promise<boolean> => {
     const before = current();
     const withLooks = before.map(e => {
       if (e.icon || e.color) return e;
@@ -151,8 +151,9 @@ export function useVaultActions() {
       vaultStore.set(before);
       return false;
     }
-    toast(`Imported ${plural(pending.length, 'item', 'items')}`);
-    notify('info', 'CSV import finished', `${plural(pending.length, 'item was', 'items were')} added to your vault.`);
+    const what = plural(pending.length, 'item', 'items');
+    toast(source === 'backup' ? `Restored ${what} from the backup` : `Imported ${what}`);
+    notify('info', source === 'backup' ? 'Backup restored' : 'CSV import finished', `${plural(pending.length, 'item was', 'items were')} added to your vault.`);
     return true;
   }, []);
 

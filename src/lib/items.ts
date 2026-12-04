@@ -6,6 +6,15 @@ import type { IconName } from '../components/common/icons';
  */
 export type ItemType = 'login' | 'card' | 'bank' | 'note';
 
+/** An extra labelled value you add to any item (a security question, a PIN, a recovery email…). */
+export interface CustomField {
+  id: string;
+  label: string;
+  value: string;
+  /** shown as dots until revealed, and wiped from the clipboard after copying */
+  hidden?: boolean;
+}
+
 export interface VaultItem {
   id: string;
   /** Older vaults may still hold "identity" items until migrate() converts them. */
@@ -15,6 +24,8 @@ export interface VaultItem {
   pass?: string;
   notes?: string;
   fields?: Record<string, string>;
+  /** extra fields, in the order you added them */
+  custom?: CustomField[];
   /** Icon and color belong to a name (see groupKey); every item with that name shares them. */
   icon?: string;
   color?: string;
@@ -183,10 +194,25 @@ export function maskedCardNumber(item: VaultItem): string {
   return end ? `${DOTS} ${DOTS} ${DOTS} ${end}` : DOTS;
 }
 
+/** Custom fields that have something in them. */
+export function filledCustomFields(item: VaultItem): CustomField[] {
+  return (item.custom ?? []).filter(f => f.label.trim() || f.value.trim());
+}
+
+/**
+ * What makes two items the same for import and restore: type, name and every value. Ids, folders, archive state
+ * and edit times don't count.
+ */
+export function itemIdentity(item: VaultItem): string {
+  const custom = filledCustomFields(item).map(f => [f.label, f.value, !!f.hidden]);
+  return JSON.stringify([groupKey(item), item.user ?? '', item.pass ?? '', item.notes ?? '', JSON.stringify(item.fields ?? {}), custom]);
+}
+
 /** Text the search box looks in (not secrets). */
 export function searchText(item: VaultItem): string {
   return [
     item.subject, item.user, item.notes, fieldValue(item, 'holder'), fieldValue(item, 'acctType'),
     typeOf(item) === 'card' ? cardBrand(fieldValue(item, 'number')) : '',
+    ...(item.custom ?? []).flatMap(f => (f.hidden ? [f.label] : [f.label, f.value])),
   ].join(' ').toLowerCase();
 }

@@ -1,4 +1,5 @@
 import { useVaultUI } from '../../state/vaultUI';
+import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { DatabaseDialog } from './DatabaseDialog';
 import { FolderSettingsDialog } from './FolderSettingsDialog';
 import { FoldersSheet } from './FoldersSheet';
@@ -9,6 +10,7 @@ import { MergeFoldersDialog } from './MergeFoldersDialog';
 import { MoveFolderDialog } from './MoveFolderDialog';
 import { NotificationsDialog } from './NotificationsDialog';
 import { RenameFolderDialog } from './RenameFolderDialog';
+import { SettingsDialog } from './SettingsDialog';
 
 /** Renders whichever dialog is open. Each dialog is shown while mounted. */
 export function DialogHost() {
@@ -25,5 +27,7 @@ export function DialogHost() {
     case 'folders': return <FoldersSheet />;
     case 'notifications': return <NotificationsDialog />;
     case 'database': return <DatabaseDialog />;
+    case 'settings': return <SettingsDialog />;
+    case 'changePassword': return <ChangePasswordDialog />;
   }
 }

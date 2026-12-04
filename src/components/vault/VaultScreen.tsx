@@ -17,14 +17,15 @@ import { ViewHeader } from './ViewHeader';
 const DESKTOP = '(min-width:861px)';
 
 /** The unlocked vault: sidebar, items, details sheet and dialogs. */
-export function VaultScreen({ email }: { email: string }) {
+export function VaultScreen() {
   const ui = useVaultUI();
   const searchRef = useRef<HTMLInputElement>(null);
   useKeyboardShortcuts(searchRef);
   useIdleLock();
   useBodyClass('selecting', ui.selecting);
   // While Notifications or Database is open, its sidebar row carries the yellow marker instead of the current page.
-  useBodyClass('tool-open', ui.dialog?.kind === 'notifications' || ui.dialog?.kind === 'database');
+  const tool = ui.dialog?.kind;
+  useBodyClass('tool-open', tool === 'notifications' || tool === 'database' || tool === 'settings' || tool === 'changePassword');
 
   useEffect(() => {
     if (matchMedia(DESKTOP).matches) searchRef.current?.focus();
@@ -44,7 +45,7 @@ export function VaultScreen({ email }: { email: string }) {
   return (
     <>
       <section id="vault" className="app">
-        <Sidebar email={email} />
+        <Sidebar />
         <div className="main">
           <TopBar searchRef={searchRef} />
           <div className="scroll">

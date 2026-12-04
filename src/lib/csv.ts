@@ -1,4 +1,4 @@
-import { digits, FORMATS, groupKey, TYPE_ORDER, TYPES, typeOf, type ItemType, type VaultItem } from './items';
+import { digits, filledCustomFields, FORMATS, groupKey, itemIdentity, TYPE_ORDER, TYPES, typeOf, type CustomField, type ItemType, type VaultItem } from './items';
 import { normalizeHex, normalizeIconUrl } from './look';
 import { byName } from './text';
 
@@ -40,7 +40,7 @@ const fromCell = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
 const normalizeHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const COLUMNS = [
-  'type', 'name', 'username', 'password', 'notes', 'icon', 'color', 'folder', 'archived', 'primary', 'updated',
+  'type', 'name', 'username', 'password', 'notes', 'icon', 'color', 'folder', 'archived', 'primary', 'updated', 'custom_fields',
   ...TYPES.card.fields.map(f => `card_${f.k.toLowerCase()}`),
   ...TYPES.bank.fields.map(f => `bank_${f.k.toLowerCase()}`),
 ];
@@ -59,6 +59,7 @@ const ALIASES: Record<string, string[]> = {
   archived: ['archived', 'archive'],
   primary: ['primary', 'favorite', 'favourite'],
   updated: ['updated', 'modified', 'lastmodified', 'revisiondate', 'lastused'],
+  custom: ['customfields', 'fields', 'customfield', 'extrafields'],
   'card.holder': ['cardholder', 'cardholdername', 'nameoncard', 'cardname'],
   'card.number': ['cardnumber', 'number', 'ccnumber'],
   'card.exp': ['cardexp', 'exp', 'expiry', 'expiration', 'expirydate', 'expirationdate'],
@@ -100,6 +101,33 @@ function expiryFromText(value: string): string {
 
 const TRUE = /^(1|true|yes|y)$/i;
 
+/**
+ * Custom fields in a CSV cell: 1Key writes JSON; Bitwarden and others write "Label: value" lines.
+ */
+function customFromText(text: string): CustomField[] {
+  if (!text.trim()) return [];
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (Array.isArray(parsed)) {
+      return parsed
+        .filter((f): f is { label?: unknown; value?: unknown; hidden?: unknown } => !!f && typeof f === 'object')
+        .map(f => ({ id: crypto.randomUUID(), label: String(f.label ?? ''), value: String(f.value ?? ''), hidden: f.hidden === true }))
+        .filter(f => f.label || f.value);
+    }
+  } catch {
+    /* not JSON: read lines */
+  }
+  return text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+    const at = line.indexOf(':');
+    return { id: crypto.randomUUID(), label: at > 0 ? line.slice(0, at).trim() : 'Field', value: at > 0 ? line.slice(at + 1).trim() : line };
+  });
+}
+
+function customToText(item: VaultItem): string {
+  const fields = filledCustomFields(item);
+  return fields.length ? JSON.stringify(fields.map(f => ({ label: f.label, value: f.value, ...(f.hidden ? { hidden: true } : {}) }))) : '';
+}
+
 export interface CsvReadResult {
   items: VaultItem[];
   dupes: number;
@@ -120,8 +148,7 @@ export function readCsv(text: string, entries: VaultItem[], existingFolders: str
   if (index.name == null && index.username == null && index.url == null && index.password == null) {
     return { items: [], dupes: 0, empty: 0, error: '1Key couldn’t find name, username or password columns in that file.' };
   }
-  const identity = (e: VaultItem) => JSON.stringify([groupKey(e), e.user ?? '', e.pass ?? '', e.notes ?? '', JSON.stringify(e.fields ?? {})]);
-  const known = new Set(entries.map(identity));
+  const known = new Set(entries.map(itemIdentity));
   const items: VaultItem[] = [];
   let dupes = 0;
   let empty = 0;
@@ -156,6 +183,8 @@ export function readCsv(text: string, entries: VaultItem[], existingFolders: str
       item.folder = existingFolders.find(x => x.toLowerCase() === folder.toLowerCase()) ?? folder;
     }
     if (TRUE.test(get('primary'))) item.primary = true;
+    const custom = customFromText(get('custom'));
+    if (custom.length) item.custom = custom;
     if (type === 'login') {
       item.user = get('username');
       item.pass = get('password');
@@ -171,10 +200,10 @@ export function readCsv(text: string, entries: VaultItem[], existingFolders: str
       }
       item.fields = fields;
     }
-    const hasContent = [item.user, item.pass, item.notes, ...Object.values(item.fields ?? {})].some(Boolean);
+    const hasContent = [item.user, item.pass, item.notes, ...Object.values(item.fields ?? {}), ...custom.map(f => f.value)].some(Boolean);
     if (!hasContent && !name) { empty++; continue; }
     if (!item.subject) item.subject = type === 'login' ? 'Imported login' : TYPES[type].label;
-    const key = identity(item);
+    const key = itemIdentity(item);
     if (known.has(key)) { dupes++; continue; }
     known.add(key);
     items.push(item);
@@ -213,6 +242,7 @@ export function buildCsv(list: VaultItem[]): string {
       icon: e.icon ?? '', color: e.color ?? '', folder: e.folder ?? '',
       archived: e.archived ? 'true' : '', primary: e.primary ? 'true' : '',
       updated: e.updated ? new Date(e.updated).toISOString() : '',
+      custom_fields: customToText(e),
     };
     for (const f of TYPES.card.fields) record[`card_${f.k.toLowerCase()}`] = t === 'card' ? fields[f.k] ?? '' : '';
     for (const f of TYPES.bank.fields) record[`bank_${f.k.toLowerCase()}`] = t === 'bank' ? fields[f.k] ?? '' : '';

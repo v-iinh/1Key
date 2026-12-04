@@ -5,3 +5,59 @@
 #root{height:100%}
 /* filter checkboxes keep focus between changes now; show the focus glow for keyboard use only, as before */
 .check input:focus:not(:focus-visible){box-shadow:none;border-color:var(--line)}
+
+/* ---------- settings-list rows: the label keeps its width; a long value takes what's left and ends in "…" ---------- */
+.fitem .fi-t{flex:0 1 auto}
+.fitem .n{flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fitem::after{margin-left:auto}
+.fitem .n+::after,.fitem .n~*{margin-left:0}
+
+/* action rows (Database) keep their arrow on the same line, even on narrow phones */
+.srow.action{flex-wrap:nowrap!important;align-items:center!important}
+.srow.action>.srow-i{margin-top:0!important}
+
+/* ---------- multi-line fields (notes): buttons beside the label, text gets the full width ---------- */
+.row.multi .k{display:flex;align-items:center;gap:var(--s2);min-height:var(--control-sm);margin-bottom:var(--s1)}
+.row.multi .k>span:first-child{flex:1;min-width:0}
+.row.multi .k-acts{display:flex;gap:var(--s1);margin-right:calc(var(--s1) * -1)}
+.row.multi .k-acts .icon{width:var(--control-sm);height:var(--control-sm)}
+.row.multi .k-acts .icon svg{width:16px;height:16px}
+.row.multi .v{display:block;padding:var(--s3) var(--s4);min-height:var(--control)}
+.row.multi .val.notes{padding:0;line-height:1.55}
+.row.multi .v input.val.pw{display:block;width:100%}
+
+/* ---------- custom fields in the Add/Edit form ---------- */
+.cfields{margin-top:var(--s4)}
+.cf-label{display:block;font-size:var(--fs-sm);font-weight:var(--fw-ui);color:var(--muted);margin-bottom:var(--s2)}
+.cfield{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto auto;gap:var(--s2);align-items:center}
+.cfield+.cfield{margin-top:var(--s2)}
+.cfield input{width:100%;min-width:0}
+.cf-value{min-width:0}
+.cfield .icon{width:var(--control);height:var(--control);border-radius:var(--r-md)}
+.cfield .cf-hide.on{background:rgba(255,198,0,.14);color:var(--accent)}
+.cfield .cf-remove:hover{color:var(--danger);background:rgba(255,107,94,.1)}
+.cf-add{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s3)}
+.cf-add .chip2{min-height:var(--control-sm)}
+.cfields .note{margin-top:var(--s2)}
+@media (max-width:560px){
+  /* label on its own line, then the value with its two buttons */
+  .cfield{grid-template-columns:minmax(0,1fr) auto auto;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--field)}
+  .cfield .cf-name{grid-column:1/-1}
+}
+
+/* ---------- Settings ---------- */
+.srow.account .avatar{width:36px;height:36px;flex:none;font-size:var(--fs-md)}
+.settings-rows{margin-top:var(--s3)}
+/* a row with a choice (auto-lock): the choice sits under the text, lined up with it, full width */
+.srow:has(>.mini){flex-wrap:wrap;row-gap:var(--s3)}
+.srow:has(>.mini)>.srow-t{flex:1 1 calc(100% - 48px)}
+.srow>.mini{display:flex;flex:1 1 auto;margin-left:48px}
+.srow>.mini button{flex:1;height:30px;padding:0 var(--s1);white-space:nowrap}
+
+/* ---------- encrypted backup password row ---------- */
+.srow.sub>input[type=password]{flex:1;min-width:0}
+@media (max-width:400px){
+  .srow.sub:has(>input[type=password]){flex-wrap:wrap}
+  .srow.sub:has(>input[type=password])>input{flex-basis:100%}
+  .srow.sub:has(>input[type=password])>.btn{margin-left:auto}
+}

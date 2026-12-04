@@ -5,33 +5,11 @@ import { TYPE_ORDER, TYPES, type VaultItem } from '../../lib/items';
 import { notify } from '../../lib/notices';
 import { describe, plural } from '../../lib/text';
 import { useVaultUI } from '../../state/vaultUI';
-import { Icon, type IconName } from '../common/Icon';
+import { Icon } from '../common/Icon';
 import { DialogHeader, Modal } from '../common/Modal';
+import { ActionRow } from './ActionRow';
+import { BackupSection } from './BackupSection';
 import { WipeDialog } from './WipeDialog';
-
-interface ActionRowProps {
-  id: string;
-  icon: IconName;
-  title: string;
-  text: string;
-  titleId?: string;
-  hidden?: boolean;
-  sub?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}
-
-/** A settings row that is a button: icon, title + description, and an arrow. */
-function ActionRow({ id, icon, title, text, titleId, hidden, sub, disabled, onClick }: ActionRowProps) {
-  const className = ['srow action', sub && 'sub', hidden && 'hidden'].filter(Boolean).join(' ');
-  return (
-    <button className={className} type="button" id={id} disabled={disabled} onClick={onClick}>
-      <span className="srow-i"><Icon name={icon} /></span>
-      <span className="srow-t"><b id={titleId}>{title}</b><span>{text}</span></span>
-      <span className="srow-arrow" aria-hidden="true"><Icon name="arrowRight" w={2} /></span>
-    </button>
-  );
-}
 
 /** A summary of what a CSV file would add. */
 function describeImport(items: VaultItem[], dupes: number, empty: number, folders: string[]): string {
@@ -93,7 +71,8 @@ export function DatabaseDialog() {
     <Modal id="dbase" titleId="dbTitle" onClose={ui.closeDialog}>
       <DialogHeader titleId="dbTitle" title="Database" subtitleId="dbSub" subtitle={subtitle} closeId="closeDb" onClose={ui.closeDialog} />
       <div className="db">
-        <h4 className="glabel">Transfer</h4>
+        <BackupSection onRestored={ui.closeDialog} />
+        <h4 className="glabel">CSV</h4>
         <div className="group">
           <ActionRow id="csvPick" icon="upload" title="Import from CSV"
             text="From 1Key, Chrome, Bitwarden, 1Password and most password managers. Items you already have are skipped."

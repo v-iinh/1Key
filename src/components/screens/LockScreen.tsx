@@ -1,14 +1,16 @@
 import type { User } from 'firebase/auth';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { UnlockResult } from '../../hooks/useSession';
+import { useStore } from '../../lib/createStore';
 import { passwordStrength, STRENGTH_LABELS } from '../../lib/password';
+import { autoLockLabel, autoLockStore } from '../../lib/preferences';
 import { Brand } from '../common/Brand';
 import { Icon } from '../common/Icon';
 import { FeatureList, GateHero, type Feature } from './GateHero';
 
-const UNLOCK_FEATURES: Feature[] = [
+const unlockFeatures = (idle: string): Feature[] => [
   { icon: 'shield', title: 'Decrypted only here', text: 'Your items are decrypted in this browser tab and never sent anywhere in readable form.' },
-  { icon: 'lock', title: 'Locks itself', text: 'After 5 minutes without activity, or straight away with Esc.' },
+  { icon: 'lock', title: 'Locks itself', text: `After ${idle} without activity, or straight away with Esc.` },
   { icon: 'key', title: 'Slow to guess', text: 'Your master password is stretched 600,000 times before it becomes the key, so guessing it is slow.' },
 ];
 
@@ -23,11 +25,10 @@ interface LockScreenProps {
   /** false while creating a brand-new vault */
   hasVault: boolean;
   onUnlock: (password: string, confirm: string) => Promise<UnlockResult>;
-  onSignOut: () => void;
 }
 
 /** Unlock an existing vault, or create one with a new master password. */
-export function LockScreen({ user, hasVault, onUnlock, onSignOut }: LockScreenProps) {
+export function LockScreen({ user, hasVault, onUnlock }: LockScreenProps) {
   const creating = !hasVault;
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -37,6 +38,7 @@ export function LockScreen({ user, hasVault, onUnlock, onSignOut }: LockScreenPr
   const passwordRef = useRef<HTMLInputElement>(null);
   const strength = passwordStrength(password);
   const email = user?.email ?? '';
+  const idle = autoLockLabel(useStore(autoLockStore));
 
   useEffect(() => passwordRef.current?.focus(), []);
 
@@ -67,7 +69,7 @@ export function LockScreen({ user, hasVault, onUnlock, onSignOut }: LockScreenPr
           ? 'Your master password is the one password you’ll need to remember. Everything else lives in your vault.'
           : 'Your vault is locked on this device. Only your master password can open it.'}
       >
-        <FeatureList features={UNLOCK_FEATURES} id="featsUnlock" hidden={creating} />
+        <FeatureList features={unlockFeatures(idle)} id="featsUnlock" hidden={creating} />
         <FeatureList features={CREATE_FEATURES} id="featsCreate" hidden={!creating} />
       </GateHero>
       <div className="gate-main">
@@ -124,11 +126,8 @@ export function LockScreen({ user, hasVault, onUnlock, onSignOut }: LockScreenPr
             )}
           </button>
           <p className="err" id="lockErr" role="alert">{error}</p>
-          <button type="button" className="linkbtn" id="signOutBtn" onClick={onSignOut}>
-            <Icon name="signOut" /><span>Not you? Sign out</span>
-          </button>
         </form>
-        <p className="legal">1Key locks itself after 5 minutes without activity.</p>
+        <p className="legal">1Key locks itself after {idle} without activity.</p>
       </div>
     </section>
   );

@@ -20,6 +20,9 @@ export function TopBar({ searchRef }: { searchRef: RefObject<HTMLInputElement | 
         <button className="icon" type="button" id="dbBtnM" aria-label="Database" onClick={() => ui.openDialog({ kind: 'database' })}>
           <Icon name="database" w={1.8} />
         </button>
+        <button className="icon" type="button" id="settingsBtnM" aria-label="Settings" onClick={() => ui.openDialog({ kind: 'settings' })}>
+          <Icon name="gear" w={1.8} />
+        </button>
       </div>
       <LayoutToggle />
       <div className="search">

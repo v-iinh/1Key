@@ -68,6 +68,50 @@ export async function createVault(password: string): Promise<boolean> {
   return saved;
 }
 
+export type ChangePasswordResult = 'changed' | 'wrong' | 'failed';
+
+/**
+ * Re-encrypts the vault with a new master password: a new salt and key, current iteration count, one save.
+ * The current password is checked against the stored vault first. If the save fails, nothing changes.
+ */
+export async function changeMasterPassword(currentPassword: string, newPassword: string): Promise<ChangePasswordResult> {
+  if (!session || !remote) return 'failed';
+  try {
+    const check = await deriveKey(currentPassword, fromBase64(remote.salt), remote.iter || KEY_ITERATIONS);
+    await decryptJson(check, remote.iv, remote.data);
+  } catch {
+    return 'wrong';
+  }
+  const previous = session;
+  const salt = randomBytes(16);
+  const key = await deriveKey(newPassword, salt, KEY_ITERATIONS);
+  session = { key, salt, iterations: KEY_ITERATIONS, version: previous.version };
+  const saved = await saveEntries(vaultStore.get());
+  if (!saved) {
+    // Back to the old key. If another device saved first, load its vault (it's still under the old password).
+    session = previous;
+    await reloadAfterConflict();
+    return 'failed';
+  }
+  return 'changed';
+}
+
+/**
+ * The current items, encrypted with the current master password's key, for an encrypted backup file.
+ * Decrypting it needs the same master password; the salt and iteration count travel with it.
+ */
+export async function encryptCurrentItems(): Promise<VaultDoc | null> {
+  if (!session) return null;
+  const { iv, data } = await encryptJson(session.key, vaultStore.get());
+  return { salt: toBase64(session.salt), iv: toBase64(iv), data: toBase64(data), iter: session.iterations, version: session.version };
+}
+
+/** Decrypts items from an encrypted backup with the password it was made with. Throws if the password is wrong. */
+export async function decryptBackupItems(doc: Pick<VaultDoc, 'salt' | 'iv' | 'data' | 'iter'>, password: string): Promise<VaultItem[]> {
+  const key = await deriveKey(password, fromBase64(doc.salt), doc.iter || KEY_ITERATIONS);
+  return decryptVault(key, { ...doc, version: 0 });
+}
+
 /** Forgets the key and the decrypted items. */
 export function forgetVault(): void {
   session = null;
@@ -134,7 +178,7 @@ export async function applyRemoteUpdate(next: VaultDoc | null): Promise<RemoteUp
   rememberRemote(next);
   if (!session) return 'none';
   if (!next || next.salt !== before?.salt) {
-    notify('warning', 'Vault changed on another device', 'It was recreated or removed there, so this device locked.');
+    notify('warning', 'Vault changed on another device', 'Its master password was changed, or it was recreated or removed, so this device locked.');
     return 'lock';
   }
   try {

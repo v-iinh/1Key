@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useVaultActions } from '../../hooks/useVaultActions';
-import { groupKey, TYPE_ORDER, TYPES, typeOf, type ItemType, type VaultItem } from '../../lib/items';
+import { groupKey, TYPE_ORDER, TYPES, typeOf, type CustomField, type ItemType, type VaultItem } from '../../lib/items';
 import { generatePassword } from '../../lib/password';
 import { byName } from '../../lib/text';
 import { useVaultUI } from '../../state/vaultUI';
 import { Button, IconButton } from '../common/Buttons';
 import { Icon } from '../common/Icon';
 import { DialogHeader, Modal } from '../common/Modal';
+import { CustomFieldsEditor } from './CustomFieldsEditor';
 import { ExtraFields } from './ExtraFields';
 
 interface ItemFormDialogProps {
@@ -29,6 +30,7 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
   const [showPass, setShowPass] = useState(false);
   const [notes, setNotes] = useState(editing?.notes ?? '');
   const [extra, setExtra] = useState<Record<string, string>>(() => ({ ...(editing?.fields ?? {}) }));
+  const [custom, setCustom] = useState<CustomField[]>(() => (editing?.custom ?? []).map(f => ({ ...f })));
   const extraRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>>({});
   const subjectRef = useRef<HTMLInputElement>(null);
   const userRef = useRef<HTMLInputElement>(null);
@@ -93,6 +95,7 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
     const name = subject.trim();
     if (!name) return;
     const data: Omit<VaultItem, 'id'> = { type, subject: name, notes: notes.trim(), updated: Date.now() };
+    data.custom = custom.map(f => ({ ...f, label: f.label.trim() })).filter(f => f.label || f.value.trim());
     if (type === 'login') {
       data.user = user.trim();
       data.pass = pass;
@@ -181,6 +184,8 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
           </div>
 
           <ExtraFields key={type} fields={T.fields} values={extra} onChange={(k, v) => setExtra(x => ({ ...x, [k]: v }))} inputRefs={extraRefs} />
+
+          <CustomFieldsEditor fields={custom} onChange={setCustom} />
 
           <label htmlFor="f-notes" id="f-notesLabel">{type === 'note' ? 'Note' : 'Notes'}</label>
           <textarea id="f-notes" ref={notesRef} placeholder={T.notesPh} rows={type === 'note' ? 8 : 3} className={type === 'note' ? 'big' : undefined}

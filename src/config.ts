@@ -15,5 +15,4 @@ export const allowedEmail = import.meta.env.VITE_ALLOWED_EMAIL ?? '';
 /** PBKDF2 iterations for new vaults. Existing vaults keep the count they were created with. */
 export const KEY_ITERATIONS = 600_000;
 
-/** The vault locks itself after this long without a click, key press or touch. */
-export const IDLE_LOCK_MS = 5 * 60 * 1000;
+/* The auto-lock time is a per-device setting: see lib/preferences.ts. */

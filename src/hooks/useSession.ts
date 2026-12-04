@@ -5,6 +5,7 @@ import { allowedEmail, KEY_ITERATIONS } from '../config';
 import { auth, vaultRef } from '../lib/firebase';
 import { notify } from '../lib/notices';
 import { describe, errorCode } from '../lib/text';
+import { clearClipboardNow } from '../lib/clipboard';
 import { clearVaultCache, readCachedVault } from '../lib/vault/sessionCache';
 import { toVaultDoc } from '../lib/vault/types';
 import { applyRemoteUpdate, createVault, forgetVault, getRemote, isUnlocked, setRemote, unlockVault } from '../lib/vault/vaultStore';
@@ -19,17 +20,19 @@ export interface UnlockResult {
 const SLOW_MS = 10_000;
 const DENIED_MESSAGE = 'Firestore denied access. Check the signed-in Google account and ensure the latest rules are deployed to the configured Firebase project.';
 
-/** Locking forgets the key and reloads, so nothing decrypted survives in memory. */
-export function lockNow(): void {
-  forgetVault();
-  location.reload();
+/** The sign-in error shown to you, with Firebase's code so the cause can be looked up. */
+function signInFailure(error: unknown): string {
+  const code = errorCode(error);
+  return `Google sign-in failed${code ? ` (${code})` : ''}. Try again.`;
 }
 
-/** Signing out also wipes this tab's cached (encrypted) copy of the vault. */
-export async function signOutNow(): Promise<void> {
-  clearVaultCache();
-  await signOut(auth);
-  location.reload();
+/**
+ * Locking wipes any copied secret from the clipboard, forgets the key and reloads, so nothing decrypted survives
+ * in memory. You stay signed in to Google, so unlocking again only needs the master password.
+ */
+export function lockNow(): void {
+  forgetVault();
+  void clearClipboardNow().finally(() => location.reload());
 }
 
 /**
@@ -74,7 +77,10 @@ export function useSession() {
 
   useEffect(() => {
     booting('Starting up');
-    getRedirectResult(auth).catch(() => setSignInError('Google sign-in failed. Try again.'));
+    getRedirectResult(auth).catch(error => {
+      console.error('Google sign-in (redirect) failed:', error);
+      setSignInError(signInFailure(error));
+    });
 
     return onAuthStateChanged(auth, async signedIn => {
       if (!signedIn) {
@@ -144,7 +150,8 @@ export function useSession() {
         setSignInError('Add this local address to Firebase Authentication > Authorized domains, then try again.');
       } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
         notify('error', 'Google sign-in failed', describe(error));
-        setSignInError(code === 'auth/network-request-failed' ? 'Network error. Check your connection.' : 'Google sign-in failed. Try again.');
+        console.error('Google sign-in failed:', error);
+        setSignInError(code === 'auth/network-request-failed' ? 'Network error. Check your connection.' : signInFailure(error));
       }
     }
   }, []);

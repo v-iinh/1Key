@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNoticeBadge } from '../../hooks/useNoticeBadge';
-import { lockNow, signOutNow } from '../../hooks/useSession';
+import { lockNow } from '../../hooks/useSession';
 import type { View } from '../../lib/filters';
 import { plural } from '../../lib/text';
 import { useVaultUI } from '../../state/vaultUI';
@@ -20,7 +20,7 @@ function NavButton({ view, icon, children, title }: { view: View; icon: IconName
   );
 }
 
-export function Sidebar({ email }: { email: string }) {
+export function Sidebar() {
   const ui = useVaultUI();
   const { unread, hasProblems } = useNoticeBadge();
   const active = ui.entries.filter(e => !e.archived).length;
@@ -72,17 +72,12 @@ export function Sidebar({ email }: { email: string }) {
 
       <div className="navgroup side-foot">
         <div className="nav-h">Account</div>
-        <div className="who">
-          <span className="avatar" id="avatar" aria-hidden="true">{(email[0] ?? '?').toUpperCase()}</span>
-          <span id="who">{email}</span>
-        </div>
+        <button className={tool === 'settings' || tool === 'changePassword' ? 'nav active' : 'nav'} type="button" id="settingsBtn" onClick={() => ui.openDialog({ kind: 'settings' })}>
+          <Icon name="gear" w={NAV_STROKE} />Settings
+        </button>
         <button className="nav" type="button" id="lockNow" onClick={lockNow}>
           <Icon name="lock" w={NAV_STROKE} />Lock vault
           <span className="keys" aria-label="Shortcut: Escape"><kbd>Esc</kbd></span>
-        </button>
-        <button className="nav" type="button" id="signOut2" onClick={() => void signOutNow()}>
-          <Icon name="signOut" w={NAV_STROKE} />Sign out
-          <span className="keys" aria-label="Shortcut: Escape twice"><kbd>Esc</kbd><kbd>Esc</kbd></span>
         </button>
       </div>
     </aside>

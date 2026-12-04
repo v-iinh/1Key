@@ -1,5 +1,5 @@
 import { useVaultActions } from '../../hooks/useVaultActions';
-import { fieldValue, formatDate, TYPES, typeOf, type VaultItem } from '../../lib/items';
+import { fieldValue, filledCustomFields, formatDate, TYPES, typeOf, type VaultItem } from '../../lib/items';
 import { useVaultUI } from '../../state/vaultUI';
 import { Button, IconButton } from '../common/Buttons';
 import { CardFace } from './CardFace';
@@ -45,7 +45,12 @@ export function AccountBody({ item, peers }: AccountBodyProps) {
           ))}
         </div>
       )}
-      {type === 'note' ? <Field label="Note" value={item.notes} notes secret /> : item.notes && <Field label="Notes" value={item.notes} notes />}
+      {filledCustomFields(item).map(f => (
+        <Field key={f.id} label={f.label || 'Field'} value={f.value} secret={f.hidden} plain={!f.hidden} />
+      ))}
+      {type === 'note'
+        ? <Field label="Note" value={item.notes} notes secret />
+        : item.notes && <Field label="Notes" value={item.notes} notes copyable />}
       <div className="actions">
         {peers && peers.length > 1 && (
           <IconButton

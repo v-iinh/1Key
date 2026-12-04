@@ -47,7 +47,7 @@ npm run dev        # Vite dev server with hot reload at http://localhost:5173
 npm run typecheck  # TypeScript, strict mode
 npm run lint       # ESLint
 npm run build      # production build into dist/
-npm run emulate    # build, then serve dist/ with the Firebase Hosting emulator (real security headers)
+npm run preview    # serve the production build from dist/ locally
 ```
 
 Authentication and Firestore always use the project in `.env.local`, even locally. Add `localhost` and `127.0.0.1` under **Authentication > Settings > Authorized domains** for local sign-in.
@@ -73,14 +73,19 @@ Authentication and Firestore always use the project in `.env.local`, even locall
 - If two devices edit at the same time, the second save is rejected, the latest vault loads, and you repeat that edit.
 - Syncing happens when you sign in or unlock; it is not live. Reload on the other device to see changes.
 - **Session cache:** the encrypted vault (the same ciphertext Firestore stores) is kept in `sessionStorage` for the open tab, so locking, auto-lock and reloading go straight to the unlock screen without waiting on Firestore. Firestore is still checked in the background; newer data replaces the copy, and if the vault was recreated elsewhere the app locks. Nothing decrypted, no key and no password is ever cached. The copy disappears when the tab closes and is wiped on sign-out. Icon images are not copied anywhere: they’re shown straight away and the browser’s own HTTP cache serves repeat loads, so no list of the sites you use is stored outside the vault.
-- Saving needs a connection. The vault auto-locks after five minutes of inactivity.
+- Saving needs a connection. The vault auto-locks after a period of inactivity you choose in **Settings** (1, 5, 15 or 60 minutes; 5 by default). The choice is stored per device.
+- **Settings** (in the sidebar, or the gear on phones) shows the signed-in account, lets you **change the master password**, and sets auto-lock. Changing the password checks the current one, then re-encrypts the whole vault with a new salt and key in one save; if that save fails nothing changes. Other devices lock and ask for the new password the next time they check Firestore.
+- Copied passwords, card numbers, codes and hidden custom fields are wiped from the clipboard after 60 seconds, and when the vault locks. Browsers only allow this while the page has focus, so if 1Key is in the background the clipboard is cleared when you return. Usernames and other plain values aren't cleared.
+- **Custom fields** can be added to any item (a security question, a PIN, a recovery email…). Each has a label and a value and can be hidden, which masks it like a password and clears it from the clipboard after copying. They are included in search (labels, and values that aren't hidden), CSV export and import (as a `custom_fields` column; Bitwarden-style `Label: value` lines also import), and encrypted backups.
+- Multi-line notes show their Show and Copy buttons beside the label, so the text keeps the full width.
 - Item types include logins, payment cards, bank accounts, and secure notes. Card and account numbers show only their last four digits until revealed. Secret fields use native password masking. Items are grouped by type and name.
 - **Filter** narrows any page (All items, Archived, a folder) by type, by folder, and by checks grouped as Security (reused or weak password, no password, card expired or expiring within 90 days) and Details (no username, has notes, no icon, several items under one name). Checks match all or any. Sort by name or most items. Each option shows how many tiles it would leave, the panel says how many items will show, and active filters appear as removable pills. On a folder page, **Archived** switches the folder to its archived items.
 - The Add form suggests a strong password; accept it with Tab.
 - Choose **Select** above the grid to select multiple items, then move them to a folder, archive, restore, or delete them. A page shows either active or archived items, never both, so the bar has a single **Archive** (or **Restore**) button. Esc leaves select mode.
 - Folders appear in the sidebar (the Folders tab on phones). An item can be in one folder and still shows in All items. Archiving keeps an item in its folder; on a folder page choose **Filter > Show only > Archived** to see them (muted, like the Archived page) and restore them. **Settings** on a folder page lets you rename, merge multiple folders into a chosen destination, export, restore archived items, or delete the folder (items are kept). Deleting a folder asks for a second tap. Each item’s details show its folder; its **Settings** button moves it to a folder, archives or restores it, or deletes it. A folder exists while something is in it. Choosing **Archived** in a folder that has none shows “Nothing matches these filters”, like any other filter.
-- `/` jumps to search. Esc locks the vault; pressing Esc twice signs out.
+- `/` jumps to search. Esc locks the vault (it closes the filter panel or leaves select mode first). There's no sign-out button: locking forgets the key, and only the configured Google account can open the vault anyway.
 - Firebase, browser, connection, and failed-icon errors are listed under Notifications. Notifications are kept in memory and clear when the page reloads.
+- **Encrypted backup** (Database > Encrypted backup) downloads a `.1key` file holding every item, encrypted with your master password exactly like Firestore stores it, so it is safe to keep anywhere. **Restore from a backup** asks for the master password the backup was made with (it keeps working after you change your password), shows what it would add, and adds only items that aren't already in the vault; nothing is replaced.
 - Database tools support CSV import and export and deleting all items after confirmation. A 1Key export round-trips folders, archived state, primary items, icons and colors; items that share a name share one icon and color, and new items join an existing folder when the names match (ignoring case). Exported CSV files are not encrypted; delete them when finished. Deleting everything opens a separate confirmation dialog and requires typing a sentence. **Delete all items** opens its own settings page: export a backup, type the confirmation sentence (capitals and the final period don’t matter; Enter submits), then choose Delete everything.
 - Icon URL and background color belong to a name, not a single item: set them with the image button at the top of an item's details, including archived items, and every item with that name (and type) shares them. New items with that name pick them up. The **No icon** filter and the filter counts work per tile for the same reason. Without an icon, a tile shows initials. Icons load from HTTPS URLs and stay in memory only.
 - On phones the app is a fixed column with an opaque bottom bar; only the list scrolls, so items never slide under the bar or the browser's toolbar.
@@ -98,8 +103,7 @@ Authentication and Firestore always use the project in `.env.local`, even locall
 - `index.html`, `src/`: the React + TypeScript app (see **How the code is organised**).
 - `public/`: files served as-is: the favicons, home-screen icons and `site.webmanifest`.
 - `scripts/deploy.mjs`: generates the configured rules and deploys Hosting plus Firestore rules (`npm run deploy`).
-- `scripts/emulate.mjs`: serves the production build with the Hosting emulator (`npm run emulate`).
-- `scripts/lib/env.mjs`: reads and validates `.env.local` for both scripts.
+- `scripts/lib/env.mjs`: reads and validates `.env.local` for the deploy script.
 - `firestore.rules`: source rules template; the deploy script substitutes the configured email.
 - `firebase.json`: Hosting configuration (serves `dist/`) and security headers.
 - `vite.config.ts`, `tsconfig*.json`, `eslint.config.js`: build, type-checking and lint settings.

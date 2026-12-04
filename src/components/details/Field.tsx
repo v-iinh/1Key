@@ -1,8 +1,6 @@
 import { useState } from 'react';
+import { copyToClipboard } from '../../lib/clipboard';
 import { digits, last4, type MaskKey } from '../../lib/items';
-import { notify } from '../../lib/notices';
-import { describe } from '../../lib/text';
-import { toast } from '../../lib/toast';
 import { IconButton } from '../common/Buttons';
 
 /**
@@ -28,8 +26,10 @@ export interface FieldOptions {
   secret?: boolean;
   mask?: MaskKey;
   copy?: 'digits';
-  /** multi-line text (no copy button unless secret) */
+  /** multi-line text: the buttons sit beside the label and the text gets the full width */
   notes?: boolean;
+  /** copy even when it's multi-line and not secret */
+  copyable?: boolean;
   /** proportional font instead of monospace */
   plain?: boolean;
   /** how to display the value when shown */
@@ -43,20 +43,11 @@ interface FieldProps extends FieldOptions {
 }
 
 /** A label and its value, with Show (for hidden values) and Copy buttons. */
-export function Field({ label, value = '', secret, mask, copy, notes, plain, format, className }: FieldProps) {
+export function Field({ label, value = '', secret, mask, copy, notes, copyable, plain, format, className }: FieldProps) {
   const hideable = !!(secret || mask);
   const [shown, setShown] = useState(!hideable);
   const lower = label.toLowerCase();
-
-  const copyValue = async () => {
-    try {
-      await navigator.clipboard.writeText(copy === 'digits' ? digits(value) : value);
-      toast(`${label} copied`);
-    } catch (error) {
-      toast('Copy is blocked. Use Show instead.');
-      notify('warning', 'Clipboard blocked', describe(error));
-    }
-  };
+  const canCopy = !!value && (!notes || secret || copyable);
 
   let display;
   if (!value) display = <div className="val none">None</div>;
@@ -65,13 +56,30 @@ export function Field({ label, value = '', secret, mask, copy, notes, plain, for
   else display = <Dots count={notes ? 12 : Math.min(Math.max(value.length, 8), 24)} label={label} />;
 
   const toggleLabel = `${shown ? 'Hide' : 'Show'} ${lower}`;
+  const buttons = (
+    <>
+      {value && hideable && <IconButton icon={shown ? 'eyeOff' : 'eye'} label={toggleLabel} onClick={() => setShown(s => !s)} />}
+      {canCopy && (
+        <IconButton icon="copy" label={`Copy ${lower}`}
+          onClick={() => void copyToClipboard(label, copy === 'digits' ? digits(value) : value, { secret: hideable })} />
+      )}
+    </>
+  );
+
+  if (notes) {
+    return (
+      <div className={['row', 'multi', className].filter(Boolean).join(' ')}>
+        <div className="k"><span>{label}</span><span className="k-acts">{buttons}</span></div>
+        <div className="v">{display}</div>
+      </div>
+    );
+  }
   return (
     <div className={className ? `row ${className}` : 'row'}>
       <div className="k">{label}</div>
       <div className="v">
         <div className="secretbox">{display}</div>
-        {value && hideable && <IconButton icon={shown ? 'eyeOff' : 'eye'} label={toggleLabel} onClick={() => setShown(s => !s)} />}
-        {value && (!notes || secret) && <IconButton icon="copy" label={`Copy ${lower}`} onClick={() => void copyValue()} />}
+        {buttons}
       </div>
     </div>
   );

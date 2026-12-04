@@ -15,7 +15,9 @@ export type DialogState =
   | { kind: 'mergeFolders' }
   | { kind: 'folders' }
   | { kind: 'notifications' }
-  | { kind: 'database' };
+  | { kind: 'database' }
+  | { kind: 'settings' }
+  | { kind: 'changePassword' };
 
 /** In an accordion: the open item's id, `false` when the user closed them all, `null` for "use the default". */
 export type OpenAccount = string | false | null;

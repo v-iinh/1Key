@@ -1,14 +1,17 @@
 import { useEffect } from 'react';
-import { IDLE_LOCK_MS } from '../config';
+import { useStore } from '../lib/createStore';
+import { autoLockStore } from '../lib/preferences';
 import { lockNow } from './useSession';
 
-/** Locks the vault after a while without clicks, key presses or touches. */
+/** Locks the vault after the chosen time (Settings > Auto-lock) without clicks, key presses or touches. */
 export function useIdleLock() {
+  const minutes = useStore(autoLockStore);
   useEffect(() => {
-    let timer = setTimeout(lockNow, IDLE_LOCK_MS);
+    const ms = minutes * 60 * 1000;
+    let timer = setTimeout(lockNow, ms);
     const reset = () => {
       clearTimeout(timer);
-      timer = setTimeout(lockNow, IDLE_LOCK_MS);
+      timer = setTimeout(lockNow, ms);
     };
     const events = ['click', 'keydown', 'touchstart'] as const;
     events.forEach(name => document.addEventListener(name, reset, { passive: true }));
@@ -16,5 +19,5 @@ export function useIdleLock() {
       clearTimeout(timer);
       events.forEach(name => document.removeEventListener(name, reset));
     };
-  }, []);
+  }, [minutes]);
 }
