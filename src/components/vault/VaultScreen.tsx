@@ -47,7 +47,7 @@ export function VaultScreen() {
   useEffect(() => {
     if (!filterOpen) return;
     const onDown = (e: PointerEvent) => {
-      if (!(e.target as Element).closest('#filterPop,#filterBtn,#fpScrim')) setFilterOpen(false);
+      if (!(e.target as Element).closest('#filterPop,#filterBtn')) setFilterOpen(false);
     };
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
@@ -80,7 +80,6 @@ export function VaultScreen() {
           </div>
         </div>
         <TabBar />
-        <div className={ui.filterOpen ? 'fp-scrim' : 'fp-scrim hidden'} id="fpScrim" onClick={() => setFilterOpen(false)} />
         <BulkBar />
       </section>
       {ui.openKey && <DetailsSheet />}

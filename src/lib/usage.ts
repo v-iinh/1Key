@@ -21,26 +21,3 @@ export function fieldKindCounts(entries: VaultItem[], keyOf: (f: CustomField) =>
   for (const e of entries) for (const f of e.custom ?? []) counts.set(keyOf(f), (counts.get(keyOf(f)) ?? 0) + 1);
   return counts;
 }
-
-/* ---------- filter options: how often you turn each one on (counts only, on this device) ---------- */
-
-const FILTER_USE_KEY = '1key.filterUse';
-
-export function filterUse(): Record<string, number> {
-  try {
-    return JSON.parse(localStorage.getItem(FILTER_USE_KEY) ?? '{}') as Record<string, number>;
-  } catch {
-    return {};
-  }
-}
-
-/** Count one use of a filter option ("type:card", "flag:expired", "folder:Work"…). */
-export function recordFilterUse(key: string): void {
-  const counts = filterUse();
-  counts[key] = (counts[key] ?? 0) + 1;
-  try {
-    localStorage.setItem(FILTER_USE_KEY, JSON.stringify(counts));
-  } catch {
-    /* ordering just won't adapt */
-  }
-}
