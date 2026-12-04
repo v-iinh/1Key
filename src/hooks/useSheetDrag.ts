@@ -4,7 +4,7 @@ const PHONE = '(max-width:860px)';
 const DISMISS_PX = 110;
 
 /** Swipe the bottom sheet down to dismiss it (phones). */
-export function useSheetDrag(ref: RefObject<HTMLDialogElement | null>, onDismiss: () => void) {
+export function useSheetDrag(ref: RefObject<HTMLDialogElement | null>, onDismiss: () => void, handleOnly = false) {
   useEffect(() => {
     const sheet = ref.current;
     if (!sheet) return;
@@ -16,6 +16,7 @@ export function useSheetDrag(ref: RefObject<HTMLDialogElement | null>, onDismiss
       const target = e.target as HTMLElement;
       const body = target.closest('.pb');
       if (body && body.scrollTop > 0) return;
+      if (handleOnly && !target.closest('.grab')) return;
       if (target.closest('button,input,textarea,.val')) return;
       startY = e.clientY;
       offset = 0;
@@ -49,5 +50,5 @@ export function useSheetDrag(ref: RefObject<HTMLDialogElement | null>, onDismiss
       sheet.removeEventListener('pointerup', end);
       sheet.removeEventListener('pointercancel', end);
     };
-  }, [ref, onDismiss]);
+  }, [ref, onDismiss, handleOnly]);
 }
