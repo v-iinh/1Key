@@ -55,18 +55,19 @@ export function VaultScreen() {
 
   return (
     <>
-      <section id="vault" className="app">
+      <section id="vault" className="app" onContextMenu={e => {
+        // Desktop right-click on empty space: a folder's page opens that folder's settings, anywhere else opens
+        // Settings. Tiles have their own menu; text fields keep the browser's menu for copy and paste.
+        if (!matchMedia(DESKTOP).matches) return;
+        const target = e.target as Element;
+        if (target.closest('.tile, .ctxmenu, .filterpop, input, textarea, select, [contenteditable]')) return;
+        e.preventDefault();
+        ui.openDialog(folderOf(ui.view) && target.closest('.scroll') ? { kind: 'folderSettings' } : { kind: 'settings' });
+      }}>
         <Sidebar />
         <div className="main">
           <TopBar searchRef={searchRef} />
-          <div className="scroll" onContextMenu={e => {
-            // On a folder's page, right-clicking empty space opens the folder's settings (tiles have their own menu;
-            // text fields keep the browser's menu for copy and paste).
-            if (!folderOf(ui.view) || !matchMedia(DESKTOP).matches) return;
-            if ((e.target as Element).closest('.tile, .ctxmenu, input, textarea, select, [contenteditable]')) return;
-            e.preventDefault();
-            ui.openDialog({ kind: 'folderSettings' });
-          }}>
+          <div className="scroll">
             <div className="inner">
               <ViewHeader />
               {ui.view === 'trash' && ui.trash.length > 0 && (

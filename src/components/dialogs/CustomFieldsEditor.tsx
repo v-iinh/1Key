@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { FORMATS, type CustomField, type CustomKind } from '../../lib/items';
+import { dateToIso, FORMATS, type CustomField, type CustomKind } from '../../lib/items';
 import { normalizeUrl } from '../../lib/links';
 import { parseTotp, totpCode } from '../../lib/totp';
 import { IconButton } from '../common/Buttons';
 import { Icon, type IconName } from '../common/Icon';
 
 /** What "Add field" offers. Plain text and hidden text have no kind; the rest change how the value works. */
-interface KindOption {
+export interface KindOption {
   key: string;
   kind?: CustomKind;
   hidden?: boolean;
@@ -21,7 +21,6 @@ export const FIELD_OPTIONS: KindOption[] = [
   { key: 'text', label: 'Text', icon: 'text', hint: 'Any value', defaultLabel: '' },
   { key: 'hidden', hidden: true, label: 'Hidden text', icon: 'lock', hint: 'Shown as dots', defaultLabel: '' },
   { key: 'pin', kind: 'pin', hidden: true, label: 'PIN', icon: 'hash', hint: 'Digits only', defaultLabel: 'PIN' },
-  { key: 'totp', kind: 'totp', hidden: true, label: 'Two-factor code', icon: 'timer', hint: 'Live 6-digit code', defaultLabel: 'Two-factor code' },
   { key: 'question', kind: 'question', hidden: true, label: 'Security question', icon: 'question', hint: 'Question and answer', defaultLabel: 'Security question' },
   { key: 'url', kind: 'url', label: 'Website', icon: 'globe', hint: 'With an Open button', defaultLabel: 'Website' },
   { key: 'expiry', kind: 'expiry', label: 'Expires', icon: 'calendar', hint: 'MM/YY, watched', defaultLabel: 'Expires' },
@@ -29,8 +28,14 @@ export const FIELD_OPTIONS: KindOption[] = [
   { key: 'multiline', kind: 'multiline', label: 'Multi-line text', icon: 'lines', hint: 'An address, a list…', defaultLabel: '' },
 ];
 
+/** Fields that can no longer be added from the tags but still show and edit (saved before the tag was removed). */
+const LEGACY_KINDS: Partial<Record<CustomKind, { label: string; icon: IconName }>> = { totp: { label: 'Two-factor code', icon: 'timer' } };
+
+/** The option key a field counts as (for ordering the tags by use). */
+export const fieldOptionKey = (f: CustomField) => f.kind ?? (f.hidden ? 'hidden' : 'text');
+
 export const kindIcon = (f: CustomField): IconName =>
-  FIELD_OPTIONS.find(o => (f.kind ? o.kind === f.kind : o.key === (f.hidden ? 'hidden' : 'text')))?.icon ?? 'text';
+  FIELD_OPTIONS.find(o => o.key === fieldOptionKey(f))?.icon ?? (f.kind && LEGACY_KINDS[f.kind]?.icon) ?? 'text';
 
 /** A live preview of a two-factor code while you type its setup key. */
 function TotpPreview({ value }: { value: string }) {
@@ -55,10 +60,12 @@ function TotpPreview({ value }: { value: string }) {
 interface CustomFieldsEditorProps {
   fields: CustomField[];
   onChange: (fields: CustomField[]) => void;
+  /** the tags, most used first */
+  options: KindOption[];
 }
 
 /** The Add/Edit form's extra fields. */
-export function CustomFieldsEditor({ fields, onChange }: CustomFieldsEditorProps) {
+export function CustomFieldsEditor({ fields, onChange, options }: CustomFieldsEditorProps) {
   const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
   const focusId = useRef<string | null>(null);
 
@@ -111,7 +118,8 @@ export function CustomFieldsEditor({ fields, onChange }: CustomFieldsEditorProps
           case 'renews':
             value = (
               <div className="cf-pair">
-                <input className="cf-focus" type="date" value={f.value} aria-label={`Date for ${name}`} onChange={e => update(f.id, { value: e.target.value })} />
+                <input className="cf-focus mono" value={f.value} placeholder="MM/DD/YYYY" inputMode="numeric" aria-label={`Date for ${name}`} data-date
+                  onChange={e => { clear(e); update(f.id, { value: FORMATS.date(e.target.value) }); }} />
                 <select value={f.repeat ?? ''} aria-label="Repeats" onChange={e => update(f.id, { repeat: (e.target.value || undefined) as CustomField['repeat'] })}>
                   <option value="">Once</option>
                   <option value="monthly">Monthly</option>
@@ -145,7 +153,7 @@ export function CustomFieldsEditor({ fields, onChange }: CustomFieldsEditorProps
         }
         return (
           <div className={`cfield${f.kind ? ` k-${f.kind}` : ''}`} key={f.id} data-field={f.id}>
-            <span className="cf-kind" title={FIELD_OPTIONS.find(o => o.kind === f.kind)?.label ?? (f.hidden ? 'Hidden text' : 'Text')}><Icon name={kindIcon(f)} /></span>
+            <span className="cf-kind" title={FIELD_OPTIONS.find(o => o.key === fieldOptionKey(f))?.label ?? (f.kind && LEGACY_KINDS[f.kind]?.label) ?? 'Text'}><Icon name={kindIcon(f)} /></span>
             <input className="cf-name" value={f.label} placeholder="Label" aria-label="Field label" autoComplete="off" spellCheck={false}
               onChange={e => update(f.id, { label: e.target.value })} />
             {f.kind === 'question' && (
@@ -171,7 +179,7 @@ export function CustomFieldsEditor({ fields, onChange }: CustomFieldsEditorProps
       <div className="cf-add">
         <div className="cf-add-label">{fields.length ? 'Add another field' : 'Add a field'}</div>
         <div className="types cf-kinds" role="group" aria-label="Add a field">
-          {FIELD_OPTIONS.map(o => (
+          {options.map(o => (
             <button key={o.key} type="button" className="typebtn" title={o.hint} aria-label={`Add ${o.label.toLowerCase()} field: ${o.hint}`} onClick={() => add(o)}>
               <Icon name={o.icon} />{o.label}
             </button>
@@ -187,6 +195,9 @@ export function validateCustomFields(): boolean {
   for (const input of document.querySelectorAll<HTMLInputElement>('#f-custom input[data-expiry]')) {
     const month = Number(input.value.slice(0, 2));
     if (input.value && (input.value.length !== 5 || month < 1 || month > 12)) return fail(input, 'Use MM/YY, such as 08/29.');
+  }
+  for (const input of document.querySelectorAll<HTMLInputElement>('#f-custom input[data-date]')) {
+    if (input.value.trim() && dateToIso(input.value) === null) return fail(input, 'Use MM/DD/YYYY, such as 12/10/2026.');
   }
   for (const input of document.querySelectorAll<HTMLInputElement>('#f-custom input[data-totp]')) {
     if (input.value.trim() && !parseTotp(input.value)) return fail(input, 'That isn’t a two-factor setup key.');

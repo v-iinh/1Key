@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useVaultActions } from '../../hooks/useVaultActions';
-import { groupKey, recoveryCodes, TYPE_ORDER, TYPES, typeOf, usedRecoveryCodes, type CustomField, type ItemType, type VaultItem } from '../../lib/items';
+import {
+  dateToIso, groupKey, isoToTyped, recoveryCodes, TYPES, typeOf, usedRecoveryCodes, type CustomField, type ItemType, type VaultItem,
+} from '../../lib/items';
 import { normalizeUrl } from '../../lib/links';
 import { generatePassword } from '../../lib/password';
 import { byName } from '../../lib/text';
@@ -8,7 +10,8 @@ import { useVaultUI } from '../../state/vaultUI';
 import { Button, IconButton } from '../common/Buttons';
 import { Icon } from '../common/Icon';
 import { DialogHeader, Modal } from '../common/Modal';
-import { CustomFieldsEditor, validateCustomFields } from './CustomFieldsEditor';
+import { byUse, fieldKindCounts, typesByUse } from '../../lib/usage';
+import { CustomFieldsEditor, FIELD_OPTIONS, fieldOptionKey, validateCustomFields } from './CustomFieldsEditor';
 import { ExtraFields } from './ExtraFields';
 
 interface ItemFormDialogProps {
@@ -20,6 +23,13 @@ interface ItemFormDialogProps {
 
 const DESKTOP = '(min-width:861px)';
 
+/** An item's type fields as the form shows them (dates as MM/DD/YYYY). */
+function toFormValues(type: ItemType, fields: Record<string, string> | undefined): Record<string, string> {
+  const values = { ...(fields ?? {}) };
+  for (const f of TYPES[type].fields) if (f.input === 'date' && values[f.k]) values[f.k] = isoToTyped(values[f.k]);
+  return values;
+}
+
 /** Add or edit an item. Only the name is required. */
 export function ItemFormDialog({ editing, subject: presetSubject, type: presetType }: ItemFormDialogProps) {
   const ui = useVaultUI();
@@ -30,8 +40,16 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
   const [pass, setPass] = useState(editing?.pass ?? '');
   const [showPass, setShowPass] = useState(false);
   const [notes, setNotes] = useState(editing?.notes ?? '');
-  const [extra, setExtra] = useState<Record<string, string>>(() => ({ ...(editing?.fields ?? {}) }));
-  const [custom, setCustom] = useState<CustomField[]>(() => (editing?.custom ?? []).map(f => ({ ...f })));
+  const [extra, setExtra] = useState<Record<string, string>>(() => toFormValues(editing ? typeOf(editing) : 'login', editing?.fields));
+  // dates show as MM/DD/YYYY while editing
+  const [custom, setCustom] = useState<CustomField[]>(() =>
+    (editing?.custom ?? []).map(f => ({ ...f, ...(f.kind === 'renews' ? { value: isoToTyped(f.value) } : {}) })));
+  // types and field tags, most used first (worked out once, so nothing moves while the form is open)
+  const [typeOrder] = useState(() => typesByUse(ui.entries));
+  const [fieldOrder] = useState(() => {
+    const counts = fieldKindCounts(ui.entries, fieldOptionKey);
+    return byUse(FIELD_OPTIONS, o => counts.get(o.key) ?? 0);
+  });
   const extraRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>>({});
   const subjectRef = useRef<HTMLInputElement>(null);
   const userRef = useRef<HTMLInputElement>(null);
@@ -69,15 +87,15 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only when the dialog opens
 
   const chooseType = (next: ItemType) => {
-    if (next !== type) setExtra(editing && typeOf(editing) === next ? { ...(editing.fields ?? {}) } : {});
+    if (next !== type) setExtra(editing && typeOf(editing) === next ? toFormValues(next, editing.fields) : {});
     setType(next);
   };
 
   const onTypeKeys = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    const i = TYPE_ORDER.indexOf(type) + (e.key === 'ArrowRight' ? 1 : -1);
-    const next = TYPE_ORDER[(i + TYPE_ORDER.length) % TYPE_ORDER.length];
+    const i = typeOrder.indexOf(type) + (e.key === 'ArrowRight' ? 1 : -1);
+    const next = typeOrder[(i + typeOrder.length) % typeOrder.length];
     chooseType(next);
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`#f-types [data-type="${next}"]`)?.focus());
   };
@@ -94,17 +112,32 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
       }
     }
     if (!validateCustomFields()) return;
+    // typed dates must be real dates
+    for (const f of T.fields.filter(x => x.input === 'date')) {
+      const input = extraRefs.current[f.k];
+      if (input instanceof HTMLInputElement && input.value && dateToIso(input.value) === null) {
+        input.setCustomValidity('Use MM/DD/YYYY, such as 02/15/2027.');
+        input.reportValidity();
+        return;
+      }
+    }
     const name = subject.trim();
     if (!name) return;
     const data: Omit<VaultItem, 'id'> = { type, subject: name, notes: notes.trim(), updated: Date.now() };
     data.custom = custom
-      .map(f => ({ ...f, label: f.label.trim(), ...(f.kind === 'url' && f.value.trim() ? { value: normalizeUrl(f.value) ?? f.value.trim() } : {}) }))
+      .map(f => ({
+        ...f, label: f.label.trim(),
+        ...(f.kind === 'url' && f.value.trim() ? { value: normalizeUrl(f.value) ?? f.value.trim() } : {}),
+        ...(f.kind === 'renews' ? { value: dateToIso(f.value) ?? '' } : {}),
+      }))
       .filter(f => f.value.trim() || (f.kind === 'question' && (f.question ?? '').trim()));
     if (type === 'login') {
       data.user = user.trim();
       data.pass = pass;
     } else {
-      const fields: Record<string, string> = Object.fromEntries(T.fields.map(f => [f.k, (extra[f.k] ?? '').trim()]).filter(([, v]) => v));
+      const fields: Record<string, string> = Object.fromEntries(T.fields
+        .map(f => [f.k, f.input === 'date' ? dateToIso(extra[f.k] ?? '') ?? '' : (extra[f.k] ?? '').trim()])
+        .filter(([, v]) => v));
       if (type === 'codes' && editing) {
         // keep the "used" marks for codes that are still in the list
         const kept = recoveryCodes({ ...editing, fields });
@@ -131,7 +164,7 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
         />
         <div className="db">
           <div className={editing ? 'types hidden' : 'types'} id="f-types" role="radiogroup" aria-label="Item type" onKeyDown={onTypeKeys}>
-            {TYPE_ORDER.map(t => (
+            {typeOrder.map(t => (
               <button key={t} className="typebtn" type="button" data-type={t} role="radio" aria-checked={t === type} tabIndex={t === type ? 0 : -1} onClick={() => chooseType(t)}>
                 <Icon name={TYPES[t].icon} />{TYPES[t].short ?? TYPES[t].plural}
               </button>
@@ -196,7 +229,7 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
 
           <ExtraFields key={type} fields={T.fields} values={extra} onChange={(k, v) => setExtra(x => ({ ...x, [k]: v }))} inputRefs={extraRefs} />
 
-          <CustomFieldsEditor fields={custom} onChange={setCustom} />
+          <CustomFieldsEditor fields={custom} onChange={setCustom} options={fieldOrder} />
 
           <label htmlFor="f-notes" id="f-notesLabel">{type === 'note' ? 'Note' : 'Notes'}</label>
           <textarea id="f-notes" ref={notesRef} placeholder={T.notesPh} rows={type === 'note' ? 8 : 3} className={type === 'note' ? 'big' : undefined}

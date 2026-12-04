@@ -54,7 +54,7 @@
 .cf-help.bad{color:var(--danger)}
 .cf-add{margin-top:var(--s3)}
 .cf-add-label{font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);margin-bottom:var(--s1)}
-.types.cf-kinds{margin:0;padding: 0;}
+.types.cf-kinds{margin:0}
 .cf-kinds .typebtn{font-size:var(--fs-sm)}
 textarea.masked{-webkit-text-security:disc;text-security:disc}
 @media (max-width:560px){
@@ -238,3 +238,17 @@ select{padding-top:0;padding-bottom:0}
 /* membership card: the valid-until date always shows in full; a long number gives way instead */
 .memberface .cf-bot{flex-wrap:wrap;row-gap:var(--s1)}
 .memberface .cf-bot>span:last-child{flex:none}
+
+/* ---------- phones and tablets: every window is a bottom sheet, placed exactly like the details sheet ----------
+   Pinned to the bottom with explicit insets (not the browser's centred <dialog> layout, which on iOS Safari can sit
+   partly under the toolbar), sized to the visible screen, with the header and buttons fixed and the middle scrolling. */
+@media (max-width:860px){
+  dialog.modal,dialog.modal.compact{position:fixed;inset:auto 0 0 0;top:auto;right:0;bottom:0;left:0;margin:0;width:100%;max-width:none;height:auto;
+    max-height:calc(100vh - 64px);max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px))}
+  dialog.modal .db{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  dialog.modal .dh,dialog.modal .df,dialog.modal .ctabs{flex:none}
+}
+@media (min-width:561px) and (max-width:860px){
+  dialog.modal,dialog.modal.compact{width:min(560px,100%);margin:0 auto}
+}
+.types.cf-kinds{margin:0;padding:0}

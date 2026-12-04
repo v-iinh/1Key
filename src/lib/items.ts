@@ -90,10 +90,35 @@ export function endOfMonth(mmYY: string): Date | null {
   return new Date(2000 + Number(m[2]), Number(m[1]), 0, 23, 59, 59);
 }
 
-/** The end of a YYYY-MM-DD day, or null. */
-export function endOfDay(isoDate: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59) : null;
+/**
+ * Dates are typed as MM/DD/YYYY (like a card's MM/YY) and stored as YYYY-MM-DD, so exports and old items keep
+ * working. These convert between the two; both return '' for empty and null for something that isn't a real date.
+ */
+export function dateToIso(typed: string): string | null {
+  const text = typed.trim();
+  if (!text) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return validIso(text);
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+  return m ? validIso(`${m[3]}-${m[1]}-${m[2]}`) : null;
+}
+
+export function isoToTyped(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  return m ? `${m[2]}/${m[3]}/${m[1]}` : iso;
+}
+
+function validIso(iso: string): string | null {
+  const [y, mo, d] = iso.split('-').map(Number);
+  const date = new Date(y, mo - 1, d);
+  return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d && y >= 1900 && y <= 2200 ? iso : null;
+}
+
+/** The end of a day (YYYY-MM-DD, or MM/DD/YYYY), or null. */
+export function endOfDay(date: string): Date | null {
+  const iso = dateToIso(date);
+  if (!iso) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d, 23, 59, 59);
 }
 
 /** Days before a renewal date that it counts as "Renews soon". */
@@ -156,7 +181,7 @@ export function expiryStatus(item: VaultItem, now = Date.now()): ExpiryStatus {
   return end - now < EXPIRING_SOON_DAYS * DAY_MS ? 'soon' : null;
 }
 
-export type FormatKey = 'card' | 'exp' | 'ssn' | 'd4' | 'd5' | 'd8' | 'd9' | 'd12' | 'd17';
+export type FormatKey = 'card' | 'exp' | 'date' | 'ssn' | 'd4' | 'd5' | 'd8' | 'd9' | 'd12' | 'd17';
 /** last4: dots then the last four digits; tail4: dots then the last four characters (letters allowed) */
 export type MaskKey = 'last4' | 'tail4' | 'ssn';
 
@@ -259,7 +284,7 @@ export const TYPES: Record<ItemType, TypeDef> = {
     fields: [
       { k: 'env', pair: true, label: 'Environment', choices: ['Production', 'Staging', 'Development', 'Test'], half: true },
       { k: 'prefix', pair: true, label: 'Variable prefix', mono: true, upper: true, half: true, ph: 'STRIPE',
-        help: v => (v ? `Copies as ${envName(v)}_API_KEY=… and ${envName(v)}_SECRET=…` : 'Used for “Copy as .env”. Leave empty to use the service name.') },
+        help: v => (v ? `Copies as ${envName(v)}_API_KEY=… and ${envName(v)}_SECRET=…` : '') },
       { k: 'key', label: 'API key', mono: true, secret: true },
       { k: 'secret', label: 'Secret', mono: true, secret: true },
       { k: 'endpoint', label: 'Base URL', mono: true, input: 'url', ph: 'https://api.example.com' },
@@ -342,6 +367,10 @@ export const FORMATS: Record<FormatKey, (value: string) => string> = {
     const d = digits(value).slice(0, 4);
     return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
   },
+  date: value => {
+    const d = digits(value).slice(0, 8);
+    return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
+  },
   ssn: value => {
     const d = digits(value).slice(0, 9);
     return [d.slice(0, 3), d.slice(3, 5), d.slice(5)].filter(Boolean).join('-');
@@ -358,7 +387,7 @@ const DOTS = '\u2022\u2022\u2022\u2022';
 
 /** "Apr 12, 1990" for yyyy-mm-dd values. */
 export function formatDate(value: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateToIso(value || '') || '');
   if (!m) return value;
   return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }

@@ -18,8 +18,9 @@ export function ExtraFields({ fields, values, onChange, inputRefs }: ExtraFields
   const handleInput = (f: FieldDef) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const target = e.target;
     let value = target.value;
-    if (f.fmt) {
-      value = FORMATS[f.fmt](value);
+    const fmt = f.input === 'date' ? 'date' : f.fmt;
+    if (fmt) {
+      value = FORMATS[fmt](value);
       if ('setCustomValidity' in target) target.setCustomValidity('');
     }
     if (f.upper && target instanceof HTMLInputElement) {
@@ -63,10 +64,11 @@ export function ExtraFields({ fields, values, onChange, inputRefs }: ExtraFields
           control = (
             <input
               {...common}
-              type={hideable && !shown ? 'password' : f.input ?? 'text'}
-              placeholder={f.ph}
-              inputMode={f.num ? 'numeric' : f.input === 'tel' ? 'tel' : f.input === 'url' ? 'url' : undefined}
-              className={f.mono ? 'mono' : undefined}
+              type={hideable && !shown ? 'password' : f.input === 'tel' ? 'tel' : 'text'}
+              placeholder={f.input === 'date' ? 'MM/DD/YYYY' : f.ph}
+              inputMode={f.num || f.input === 'date' ? 'numeric' : f.input === 'tel' ? 'tel' : f.input === 'url' ? 'url' : undefined}
+              className={f.mono || f.input === 'date' ? 'mono' : undefined}
+              data-date={f.input === 'date' || undefined}
               autoCapitalize={f.upper ? 'characters' : undefined}
             />
           );
@@ -84,7 +86,7 @@ export function ExtraFields({ fields, values, onChange, inputRefs }: ExtraFields
                 }} />
               </div>
             ) : control}
-            {f.help && <p className="cf-help">{f.help(values[f.k] ?? '')}</p>}
+            {f.help?.(values[f.k] ?? '') && <p className="cf-help">{f.help(values[f.k] ?? '')}</p>}
           </div>
         );
       })}
