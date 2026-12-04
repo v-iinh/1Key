@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>1Key</title>
+<title>1Key · Password manager</title>
 <meta name="theme-color" content="#17181b">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -10,7 +10,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="1Key">
-<link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+<meta name="description" content="1Key is a password manager that encrypts your logins, cards and notes on your device before anything is saved.">
+<meta name="application-name" content="1Key">
+<link rel="icon" href="favicon.svg?v=8" type="image/svg+xml">
+<link rel="icon" href="favicon.ico?v=8" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
+<link rel="manifest" href="site.webmanifest?v=8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -201,7 +206,7 @@ textarea{min-height:88px;resize:vertical}
 .grid.list .empty{border:0}
 
 /* ---------- details sheet ---------- */
-.sheet{position:fixed;inset:12px 12px 12px auto;margin:0;width:min(420px,calc(100% - 24px));height:auto;max-height:none;max-width:none;border:1px solid var(--line-2);border-radius:22px;background:var(--side);color:var(--ink);padding:0;overflow:hidden;box-shadow:-24px 0 64px rgba(0,0,0,.45)}
+.sheet{position:fixed;inset:var(--s3) var(--s3) auto auto;margin:0;width:min(420px,calc(100% - 24px));height:calc(100vh - var(--s6));height:calc(100dvh - var(--s6));max-height:none;max-width:none;border:1px solid var(--line-2);border-radius:22px;background:var(--side);color:var(--ink);padding:0;overflow:hidden;box-shadow:-24px 0 64px rgba(0,0,0,.45)}
 .sheet[open]{display:flex;flex-direction:column;animation:inRight .28s var(--ease)}
 .sheet::backdrop{background:rgba(8,8,10,.55);animation:fade .2s ease}
 .sheet.closing{animation:outRight .2s ease forwards}
@@ -468,7 +473,7 @@ textarea.big{min-height:180px}
   .grid.list .tile+.tile{box-shadow:inset 68px 1px 0 -67px var(--line)}
 
   /* details as bottom sheet */
-  .sheet{inset:auto 0 0 0;width:100%;max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px));border-radius:24px 24px 0 0;border-width:1px 0 0;box-shadow:0 -12px 48px rgba(0,0,0,.5);padding-bottom:env(safe-area-inset-bottom,0px);touch-action:pan-y}
+  .sheet{inset:auto 0 0 0;width:100%;height:auto;max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px));border-radius:24px 24px 0 0;border-width:1px 0 0;box-shadow:0 -12px 48px rgba(0,0,0,.5);padding-bottom:env(safe-area-inset-bottom,0px);touch-action:pan-y}
   .sheet[open]{animation:inUp .32s var(--ease)}
   .sheet.closing{animation:outDown .22s ease forwards}
   .sheet.dragging{animation:none;transition:none}
@@ -725,53 +730,195 @@ input[type=password]::placeholder{font-family:var(--sans);letter-spacing:normal}
 #fmergeGo:not(:disabled){color:var(--accent)}
 #fmergeGo:not(:disabled)>svg:first-child{background:rgba(255,198,0,.14);color:var(--accent)}
 #wipeText.match{border-color:var(--danger);box-shadow:0 0 0 3px rgba(255,107,94,.16)}
+
+/* =====================================================================
+   Brand and entry screens (sign in, unlock, create vault)
+   ===================================================================== */
+.brand{gap:var(--s3)}
+.wordmark{font-weight:750;font-size:19px;letter-spacing:-.035em;line-height:1}
+.mark{width:30px;height:30px;flex:none;filter:drop-shadow(0 4px 12px rgba(255,190,0,.18))}
+.gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:calc(var(--s8) + env(safe-area-inset-top,0px)) var(--s5) calc(var(--s6) + env(safe-area-inset-bottom,0px));background:radial-gradient(1200px 600px at 50% -10%,rgba(255,198,0,.07),transparent 60%),var(--bg)}
+.gate-main{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:stretch}
+.gatecard{width:100%;max-width:none;padding:var(--s8);border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 24px 64px rgba(0,0,0,.35)}
+.gatecard .brand{margin-bottom:var(--s8)}
+.gatecard .mark{width:40px;height:40px}
+.gatecard .wordmark{font-size:22px}
+.gatecard h1{font-size:var(--fs-2xl);line-height:1.2;letter-spacing:var(--ls-title);font-weight:var(--fw-title);margin:0 0 var(--s2)}
+.gatecard .sub{color:var(--muted);margin:0;font-size:var(--fs-md);line-height:1.5;max-width:none}
+.gatecard .btn.full{width:100%;margin-top:var(--s6)}
+.gatecard label{margin-top:var(--s5)}
+.btn.google{background:#fff;color:#1f1f1f}
+.btn.google:hover{background:#f1f1f1}
+.btn.google svg{width:18px;height:18px}
+.gatefoot{display:flex;gap:var(--s3);align-items:flex-start;margin-top:var(--s6);padding:var(--s3) var(--s4);border:0;border-radius:var(--r-md);background:var(--field);color:var(--muted);font-size:var(--fs-xs);line-height:1.5}
+.gatefoot svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--accent)}
+.legal{margin:var(--s5) 0 0;text-align:center;color:var(--faint);font-size:var(--fs-xs)}
+.linkbtn{display:inline-flex;align-items:center;gap:var(--s2);margin-top:var(--s5);background:none;border:0;padding:0;color:var(--muted);font-size:var(--fs-sm)}
+.linkbtn:hover{color:var(--ink);text-decoration:none}
+/* who is unlocking */
+.whochip{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s5);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--field)}
+.whochip .avatar{width:36px;height:36px;font-size:var(--fs-md)}
+.whochip-t{display:flex;flex-direction:column;min-width:0}
+.whochip-t b{font-weight:var(--fw-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.whochip-t span{color:var(--faint);font-size:var(--fs-xs)}
+.whochip.hidden{display:none}
+#lockForm .reveal input{padding-right:var(--s12)}
+/* master password strength (create vault) */
+.meter{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s2)}
+.meter.hidden{display:none}
+.meter-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:1}
+.meter-bar i{height:4px;border-radius:2px;background:var(--line-2);transition:background .2s}
+.meter[data-s="1"] i:nth-child(-n+1){background:var(--danger)}
+.meter[data-s="2"] i:nth-child(-n+2){background:#ff9f43}
+.meter[data-s="3"] i:nth-child(-n+3){background:#ffd23f}
+.meter[data-s="4"] i{background:#3ecf8e}
+.meter-t{min-width:6ch;text-align:right;color:var(--muted);font-size:var(--fs-xs)}
+/* split sign-in: brand story on the left, the form on the right */
+.gate.split{flex-direction:row;align-items:stretch;justify-content:stretch;padding:0}
+.gate.split .gate-main{justify-content:center;margin:0 auto;padding:var(--s8) var(--s5)}
+.gate-hero{flex:1 1 52%;max-width:680px;display:flex;flex-direction:column;justify-content:space-between;gap:var(--s10);padding:var(--s10) var(--s12);border-right:1px solid var(--line);background:radial-gradient(900px 500px at 0% 0%,rgba(255,198,0,.10),transparent 60%),var(--side)}
+.gate-hero .wordmark{font-size:22px}
+.gate-hero .mark{width:40px;height:40px}
+.hero-t h2{margin:0;max-width:16ch;font-size:44px;line-height:1.08;letter-spacing:-.035em;font-weight:var(--fw-title)}
+.hero-t p{margin:var(--s4) 0 0;max-width:40ch;color:var(--muted);font-size:var(--fs-lg);line-height:1.5}
+.feats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s5)}
+.feats li{display:flex;gap:var(--s4);align-items:flex-start}
+.feat-i{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(255,198,0,.12);color:var(--accent)}
+.feat-i svg{width:20px;height:20px}
+.feats b{display:block;font-weight:var(--fw-strong)}
+.feats li>span>span{display:block;margin-top:2px;color:var(--muted);font-size:var(--fs-sm);line-height:1.5;max-width:44ch}
+.only-narrow{display:none}
+.gate.split .gatecard .brand{display:none}
+@media (max-width:960px){
+  .gate.split{flex-direction:column;justify-content:center;padding:calc(var(--s8) + env(safe-area-inset-top,0px)) var(--s5) calc(var(--s6) + env(safe-area-inset-bottom,0px))}
+  .gate-hero{display:none}
+  .gate.split .gatecard .brand.only-narrow{display:flex}
+  .gate.split .gate-main{padding:0}
+}
+@media (max-width:480px){
+  .gatecard{padding:var(--s6) var(--s5);border-radius:18px}
+  .gatecard .brand{margin-bottom:var(--s6)}
+}
+/* app chrome uses the same mark + wordmark */
+.side .brand{padding:var(--s1) var(--s2) var(--s2)}
+.boot-mark{border-radius:0;overflow:visible;filter:drop-shadow(0 12px 32px rgba(255,190,0,.25))}
+.boot-mark::after{display:none}
+
+
+/* sidebar: a tool that's open (Notifications, Database) takes the current-page marker */
+.nav.active{background:var(--raise);color:var(--ink)}
+.nav.active::before{content:"";position:absolute;left:calc(var(--s2) * -1);top:var(--s2);bottom:var(--s2);width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.nav.active svg{color:var(--accent)}
+body.tool-open .nav[aria-current="page"]:not(.active){background:transparent;color:var(--muted)}
+body.tool-open .nav[aria-current="page"]:not(.active)::before{display:none}
+body.tool-open .nav[aria-current="page"]:not(.active) svg{color:inherit}
+.filterpop .db{flex:1}
+
+/* split entry screens: the brand panel keeps its corner glow; the form side gets its own glow, centered behind the card */
+.gate.split{background:var(--bg)}
+/* entry screens never scroll sideways; decorative glows are clipped at the screen edge (content still sets the height) */
+.gate{overflow:hidden;max-width:100vw}
+.gate-hero{min-width:0}
+@media (max-height:700px) and (max-width:960px){.gate,.gate.split{padding-top:calc(var(--s5) + env(safe-area-inset-top,0px));padding-bottom:calc(var(--s4) + env(safe-area-inset-bottom,0px))}.gatecard .brand{margin-bottom:var(--s5)}.legal{margin-top:var(--s3)}}
+.gate.split .gate-main{position:relative;isolation:isolate}
+.gate.split .gate-main::before{content:"";position:absolute;left:50%;top:50%;width:900px;height:700px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,198,0,.07),transparent);z-index:-1;pointer-events:none}
+
+/* desktop details sheet: pinned 12px from the top, right and bottom in every engine.
+   Physical and logical properties are both set because browsers size <dialog> with either. */
+@media (min-width:861px){
+  .sheet{position:fixed;margin:0;top:var(--s3);right:var(--s3);bottom:var(--s3);left:auto;inset-block:var(--s3);
+    height:auto;block-size:auto;min-height:0;max-height:none;max-block-size:none}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="mkt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE36B"/><stop offset=".5" stop-color="#FFC41F"/><stop offset="1" stop-color="#FFA20D"/></linearGradient><linearGradient id="mkl" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="54"><stop offset="0" stop-color="#2A2008"/><stop offset="1" stop-color="#0D0A03"/></linearGradient><linearGradient id="mkk" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="54"><stop offset="0" stop-color="#2A2008"/><stop offset="1" stop-color="#0D0A03"/></linearGradient><linearGradient id="mkh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.4"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="mkm" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M31.2 22.6h3.4a1.4 1.4 0 0 1 1.4 1.4V41.4h2.4a.8.8 0 0 1 .8.8v1.9a.8.8 0 0 1-.8.8H36v1.4h2.4a.8.8 0 0 1 .8.8v1.8a.8.8 0 0 1-.8.8H36v1.2a2 2 0 0 1-2 2h-1.8a2 2 0 0 1-2-2V30.2l-3.7 2.1a1.1 1.1 0 0 1-1.6-1v-3a1.4 1.4 0 0 1 .6-1.1z" fill="#000" stroke="#000" stroke-width="3.4" stroke-linejoin="round"/><path d="M24.6 28.3 31.2 22.6H36V33.5L24.6 33.5z" fill="#000" stroke="#000" stroke-width="3.4" stroke-linejoin="round"/><rect x="30.2" y="41.4" width="9" height="12.6" fill="#000" stroke="#000" stroke-width="3.4" stroke-linejoin="round"/></mask>
+    <symbol id="mk" viewBox="0 0 64 64"><path d="M32 0c18.4 0 23.5 1.3 27.1 4.9S64 13.6 64 32s-1.3 23.5-4.9 27.1S50.4 64 32 64s-23.5-1.3-27.1-4.9S0 50.4 0 32 1.3 8.5 4.9 4.9 13.6 0 32 0z" fill="url(#mkt)"/><path d="M32 0c18.4 0 23.5 1.3 27.1 4.9S64 13.6 64 32s-1.3 23.5-4.9 27.1S50.4 64 32 64s-23.5-1.3-27.1-4.9S0 50.4 0 32 1.3 8.5 4.9 4.9 13.6 0 32 0z" fill="url(#mkh)"/><path d="M32 0c18.4 0 23.5 1.3 27.1 4.9S64 13.6 64 32s-1.3 23.5-4.9 27.1S50.4 64 32 64s-23.5-1.3-27.1-4.9S0 50.4 0 32 1.3 8.5 4.9 4.9 13.6 0 32 0z" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="1"/><g transform="translate(32 32) scale(.88) translate(-32 -32)"><g mask="url(#mkm)" fill="none" stroke="url(#mkl)"><path d="M20.6 25.4V23a11.4 11.4 0 0 1 22.8 0v2.4" stroke-width="5"/><rect x="14.9" y="26.2" width="34.2" height="18.8" rx="4.4" stroke-width="4.4"/></g><path d="M31.2 22.6h3.4a1.4 1.4 0 0 1 1.4 1.4V41.4h2.4a.8.8 0 0 1 .8.8v1.9a.8.8 0 0 1-.8.8H36v1.4h2.4a.8.8 0 0 1 .8.8v1.8a.8.8 0 0 1-.8.8H36v1.2a2 2 0 0 1-2 2h-1.8a2 2 0 0 1-2-2V30.2l-3.7 2.1a1.1 1.1 0 0 1-1.6-1v-3a1.4 1.4 0 0 1 .6-1.1z" fill="url(#mkk)"/></g></symbol>
+  </defs>
+</svg>
 <div id="boot" class="boot" role="status" aria-live="polite">
   <div class="boot-in">
-    <div class="boot-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#FFC600"/><path d="M8.6 7.6 12.6 5v14M12.6 13.6h3.2M12.6 16.8h2.4" fill="none" stroke="#1A1400" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="boot-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mk"/></svg></div>
     <div class="boot-name">1Key</div>
     <div class="boot-bar" aria-hidden="true"><span></span></div>
     <p class="boot-msg" id="bootMsg">Starting up</p>
   </div>
 </div>
 
-<section id="signin" class="gate hidden">
-  <div class="gatecard">
-    <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#FFC600"/><path d="M8.6 7.6 12.6 5v14M12.6 13.6h3.2M12.6 16.8h2.4" fill="none" stroke="#1A1400" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>1Key</div>
-    <h1>Sign in to your vault</h1>
-    <p class="sub">Use your Google account to reach the encrypted vault. You’ll unlock it with your master password next.</p>
-    <button class="btn full" id="googleBtn" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1H12v2.98h5.35c-.23 1.4-1.66 4.1-5.35 4.1-3.22 0-5.85-2.67-5.85-5.96S8.78 6.26 12 6.26c1.83 0 3.06.78 3.76 1.45l2.57-2.47C16.68 3.7 14.55 2.75 12 2.75 6.9 2.75 2.75 6.9 2.75 12S6.9 21.25 12 21.25c5.34 0 8.88-3.75 8.88-9.04 0-.6-.07-1.06-.15-1.51z"/></svg>
+<section id="signin" class="gate split hidden">
+  <div class="gate-hero">
+    <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mk"/></svg><span class="wordmark">1Key</span></div>
+    <div class="hero-t">
+      <h2>The password manager that never sees your passwords.</h2>
+      <p>Logins, cards, bank details and notes, encrypted before they leave this device.</p>
+    </div>
+    <ul class="feats">
+        <li><span class="feat-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span><b>Encrypted on your device</b><span>AES-256 with a key only your master password can make. Firebase only ever stores ciphertext.</span></span></li>
+        <li><span class="feat-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="13" height="10" rx="2"/><rect x="15.5" y="9" width="5.5" height="10.5" rx="1.5"/><path d="M6.5 18.5h6"/></svg></span><span><b>Everywhere you sign in</b><span>The same vault on your phone, tablet and computer, with nothing to install.</span></span></li>
+        <li><span class="feat-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v4h14v-4"/></svg></span><span><b>Bring your passwords</b><span>Import from Chrome, Bitwarden, 1Password and other managers in one step.</span></span></li>
+      </ul>
+  </div>
+  <div class="gate-main">
+    <div class="gatecard">
+      <div class="brand only-narrow"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mk"/></svg><span class="wordmark">1Key</span></div>
+      <h1>Sign in</h1>
+      <p class="sub">Continue with Google to open your vault. You’ll unlock it with your master password next.</p>
+      <button class="btn full google" id="googleBtn" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
       Continue with Google
     </button>
-    <p class="err" id="siErr" role="alert"></p>
-    <div class="gatefoot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg><span>Encrypted on this device with AES-256. Only ciphertext is stored online.</span></div>
+      <p class="err" id="siErr" role="alert"></p>
+      <div class="gatefoot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Your master password never leaves this device and can’t be recovered by anyone, including us.</span></div>
+    </div>
+    <p class="legal">© <span id="year">2026</span> 1Key. End-to-end encrypted with AES-256-GCM.</p>
   </div>
 </section>
 
-<section id="lock" class="gate hidden">
+<section id="lock" class="gate split hidden">
+  <div class="gate-hero">
+    <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mk"/></svg><span class="wordmark">1Key</span></div>
+    <div class="hero-t">
+      <h2 id="lockHeroTitle">Welcome back.</h2>
+      <p id="lockHeroText">Your vault is locked on this device. Only your master password can open it.</p>
+    </div>
+    <ul class="feats" id="featsUnlock">
+      <li><span class="feat-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span><b>Decrypted only here</b><span>Your items are decrypted in this browser tab and never sent anywhere in readable form.</span></span></li>
+      <li><span class="feat-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span><span><b>Locks itself</b><span>After 5 minutes without activity, or straight away with Esc.</span></span></li>
+      <li><span class="feat-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2 2M15 8l2 2"/></svg></span><span><b>Slow to guess</b><span>Your master password is stretched 600,000 times before it becomes the key, so guessing it is slow.</span></span></li>
+    </ul>
+    <ul class="feats hidden" id="featsCreate">
+      <li><span class="feat-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h7M4 12h11M4 17h5M15 17h5"/></svg></span><span><b>Use a passphrase</b><span>Four or more random words are easier to remember and harder to crack than a short, complex password.</span></span></li>
+      <li><span class="feat-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h3a2 2 0 0 1 2 2v1M10.5 17h-3a2 2 0 0 1-2-2v-1"/></svg></span><span><b>Make it unique</b><span>Don’t reuse a password from another site or service.</span></span></li>
+      <li><span class="feat-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 15.8h.01"/></svg></span><span><b>It can’t be reset</b><span>Nobody can recover it, including 1Key. Write it down and keep it somewhere safe.</span></span></li>
+    </ul>
+  </div>
+  <div class="gate-main">
   <form class="gatecard" id="lockForm" autocomplete="off">
-    <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#FFC600"/><path d="M8.6 7.6 12.6 5v14M12.6 13.6h3.2M12.6 16.8h2.4" fill="none" stroke="#1A1400" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>1Key</div>
+    <div class="brand only-narrow"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mk"/></svg><span class="wordmark">1Key</span></div>
     <h1 id="lockTitle">Unlock your vault</h1>
     <p class="sub" id="lockSub"></p>
+    <div class="whochip" id="lockWho"><span class="avatar" id="lockAvatar" aria-hidden="true"></span><span class="whochip-t"><b id="lockEmail"></b><span>Google account</span></span></div>
     <label for="mp" id="mpLabel">Master password</label>
-    <input id="mp" type="password" autocomplete="off" required>
+    <div class="reveal"><input id="mp" type="password" autocomplete="off" required><button class="icon eye" type="button" id="mpEye" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div class="meter hidden" id="mpMeter" aria-live="polite"><span class="meter-bar"><i></i><i></i><i></i><i></i></span><span class="meter-t" id="mpMeterT"></span></div>
     <div id="confirmWrap" class="hidden">
       <label for="mp2">Confirm master password</label>
       <input id="mp2" type="password" autocomplete="off">
     </div>
     <button class="btn full" id="lockBtn" type="submit"></button>
     <p class="err" id="lockErr" role="alert"></p>
-    <button type="button" class="linkbtn" id="signOutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10"/></svg><span>Sign out of this device</span></button>
+    <button type="button" class="linkbtn" id="signOutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10"/></svg><span>Not you? Sign out</span></button>
   </form>
+  <p class="legal">1Key locks itself after 5 minutes without activity.</p>
+  </div>
 </section>
 
 <section id="vault" class="app hidden">
   <aside class="side" aria-label="Sidebar">
-    <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#FFC600"/><path d="M8.6 7.6 12.6 5v14M12.6 13.6h3.2M12.6 16.8h2.4" fill="none" stroke="#1A1400" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>1Key</div>
+    <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mk"/></svg><span class="wordmark">1Key</span></div>
     <button class="btn add" id="addBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add item</button>
     <nav class="navgroup" aria-label="Vault">
       <div class="nav-h">Vault</div>
@@ -797,7 +944,7 @@ input[type=password]::placeholder{font-family:var(--sans);letter-spacing:normal}
 
   <div class="main">
     <header class="top">
-      <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#FFC600"/><path d="M8.6 7.6 12.6 5v14M12.6 13.6h3.2M12.6 16.8h2.4" fill="none" stroke="#1A1400" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>1Key</div>
+      <div class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#mk"/></svg><span class="wordmark">1Key</span></div>
       <div class="top-acts">
         <button class="icon" type="button" id="notifBtnM" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg><span class="dot hidden" id="notifDot"></span></button>
         <button class="icon" type="button" id="dbBtnM" aria-label="Database"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/></svg></button>

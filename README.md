@@ -79,3 +79,5 @@ The script reads `projectId` from `public/firebase-config.js` and starts the Hos
 - `scripts/deploy.mjs`: generates the configured rules and deploys Hosting plus Firestore rules.
 - `firestore.rules`: source rules template; the deploy script substitutes the configured email.
 - `firebase.json`: Hosting configuration and security headers.
+- `public/favicon.svg`, `public/favicon.ico`: the 1Key mark for browser tabs (SVG, with a 16/32/48px ICO fallback).
+- `public/apple-touch-icon.png`, `public/icon-192.png`, `public/icon-512.png`, `public/icon-maskable-512.png`, `public/site.webmanifest`: home-screen icons and app manifest, so 1Key can be added to a phone’s home screen and opens full screen.

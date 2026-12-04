@@ -148,13 +148,33 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function prepareLock(user){
     const fresh=!remote;
     $('lockTitle').textContent=fresh?'Create your vault':'Unlock your vault';
-    $('lockSub').textContent=fresh?'Choose a master password. It encrypts your vault before anything leaves this device, and it can’t be recovered if you forget it.':'Signed in as '+(user.email||'')+'.';
+    $('lockSub').textContent=fresh?'Choose a master password. It encrypts your vault on this device, and it can’t be recovered if you forget it, so pick one you’ll remember.':'Enter your master password to decrypt your vault on this device.';
+    $('lockEmail').textContent=user.email||'Signed in'; $('lockAvatar').textContent=((user.email||'?')[0]).toUpperCase();
+    $('mpMeter').classList.toggle('hidden',!fresh);
+    $('lockHeroTitle').textContent=fresh?'Create your vault.':'Welcome back.';
+    $('lockHeroText').textContent=fresh?'Your master password is the one password you’ll need to remember. Everything else lives in your vault.':'Your vault is locked on this device. Only your master password can open it.';
+    $('featsUnlock').classList.toggle('hidden',fresh); $('featsCreate').classList.toggle('hidden',!fresh);
     setLabel($('lockBtn'),fresh?'Create vault':'Unlock',fresh?'check':'unlock');
     $('mpLabel').textContent=fresh?'New master password':'Master password';
     $('confirmWrap').classList.toggle('hidden',!fresh); $('mp2').required=fresh;
     $('mp').autocomplete='off';
     const em=user.email||''; $('who').textContent=em; $('avatar').textContent=(em[0]||'?').toUpperCase();
   }
+  /* master password: show/hide and, when creating a vault, a strength meter */
+  $('mpEye').onclick=()=>{const i=$('mp'),show=i.type==='password';i.type=show?'text':'password';$('mpEye').setAttribute('aria-label',show?'Hide password':'Show password');$('mpEye').title=$('mpEye').getAttribute('aria-label');i.focus();};
+  function strength(p){
+    if(!p) return 0;
+    const kinds=[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(r=>r.test(p)).length;
+    let sc=(p.length>=8)+(p.length>=12)+(p.length>=16)+(kinds>=3);
+    if(/^(.)\1+$/.test(p)||/^(password|123456|qwerty)/i.test(p)) sc=1;
+    return Math.max(1,Math.min(4,sc));
+  }
+  $('mp').addEventListener('input',()=>{
+    if($('mpMeter').classList.contains('hidden')) return;
+    const sc=strength($('mp').value); $('mpMeter').dataset.s=sc;
+    $('mpMeterT').textContent=['','Weak','Fair','Good','Strong'][sc];
+  });
+  $('year').textContent=new Date().getFullYear();
   /* Newer data from Firestore arrived after the cached copy was used. */
   async function applyRemote(fresh,user){
     const before=remote; remote=fresh; cacheVault(fresh);
@@ -622,8 +642,17 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     if(open&&selecting) setSelecting(false);
     $('filterPop').classList.toggle('hidden',!open); $('fpScrim').classList.toggle('hidden',!open);
     $('filterBtn').setAttribute('aria-expanded',open);
-    if(open){buildFilter();$('fpClose').focus();}
+    if(open){buildFilter();fitFilter();$('fpClose').focus();}
   }
+  /* Desktop: the panel runs from under the Filter button to the bottom of the window, keeping the page's bottom margin. */
+  function fitFilter(){
+    const pop=$('filterPop');
+    if(!filterOpen()||!matchMedia('(min-width:861px)').matches){pop.style.height='';pop.style.maxHeight='';return;}
+    pop.style.maxHeight='none';
+    const top=$('filterBtn').getBoundingClientRect().bottom+8; // panel sits 8px under the button (see .filterpop)
+    pop.style.height=Math.max(320,innerHeight-top-24)+'px';
+  }
+  addEventListener('resize',fitFilter);
   $('filterBtn').onclick=()=>setFilterOpen(!filterOpen());
   $('fpDone').onclick=$('fpClose').onclick=()=>{setFilterOpen(false);$('filterBtn').focus();};
   $('fpClear').onclick=()=>{clearFilters();refreshFilter();};
@@ -845,6 +874,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   })();
 
   $('q').addEventListener('input',()=>render());
+  /* Esc locks the vault; Esc twice (within 0.6s) signs out. Esc first closes the filter panel or leaves select mode. */
   let escapeTimer=null;
   document.addEventListener('keydown',e=>{
     if($('vault').classList.contains('hidden')||document.querySelector('dialog[open]')) return;
@@ -854,8 +884,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       if(filterOpen()){setFilterOpen(false);$('filterBtn').focus();return;}
       if(selecting){setSelecting(false);return;}
       if(escapeTimer!==null){
-        clearTimeout(escapeTimer);
-        escapeTimer=null;
+        clearTimeout(escapeTimer); escapeTimer=null;
         doSignOut().catch(()=>toast('Sign out failed. Try again.'));
       }else{
         toast('Locking. Press Esc again to sign out');
@@ -1251,7 +1280,9 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       li.appendChild(b); list.appendChild(li);
     });
   }
-  function openNotices(){renderNotices();$('notif').showModal();notices.forEach(n=>n.read=true);unread=0;paintNoticeBadge();}
+  /* while a tool is open, its sidebar row carries the yellow marker instead of the current page */
+  function toolActive(btn,dlg){btn.classList.add('active');document.body.classList.add('tool-open');dlg.addEventListener('close',()=>{btn.classList.remove('active');document.body.classList.remove('tool-open');},{once:true});}
+  function openNotices(){toolActive($('notifBtn'),$('notif'));renderNotices();$('notif').showModal();notices.forEach(n=>n.read=true);unread=0;paintNoticeBadge();}
   $('notifBtn').onclick=openNotices; $('notifBtnM').onclick=openNotices;
   $('notifDone').onclick=$('closeNotif').onclick=()=>$('notif').close();
   $('notif').addEventListener('close',()=>{notices.forEach(n=>n.read=true);});
@@ -1441,6 +1472,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     $('wipeText').value=''; $('wipeText').disabled=!n; $('wipeBtn').disabled=true;
     $('csvSummary').textContent=''; $('csvName').textContent='No file chosen'; $('csvFile').value=''; pending=[];
     $('csvExport').disabled=!n;
+    toolActive($('dbBtn'),$('dbase'));
     $('dbase').showModal();
   }
   $('dbBtn').onclick=openDb; $('dbBtnM').onclick=openDb;
