@@ -1,6 +1,5 @@
-import { useCallback, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useModalDialog } from '../../hooks/useModalDialog';
-import { useSheetDrag } from '../../hooks/useSheetDrag';
 import { Icon } from './Icon';
 
 interface ModalProps {
@@ -27,8 +26,6 @@ function onBackdrop(dialog: HTMLDialogElement | null, e: { target: EventTarget; 
 /** A centered dialog on desktop, a bottom sheet on phones. Shown while mounted. Click outside it to close it. */
 export function Modal({ id, titleId, compact = false, onClose, keepOnceTyped = false, children }: ModalProps) {
   const ref = useModalDialog(onClose);
-  const dismiss = useCallback(() => ref.current?.close(), [ref]);
-  useSheetDrag(ref, dismiss, true);
   // only a press that started on the backdrop counts (not a text selection dragged out of the window)
   const pressedOutside = useRef(false);
   const typed = useRef(false);
@@ -43,7 +40,6 @@ export function Modal({ id, titleId, compact = false, onClose, keepOnceTyped = f
   return (
     <dialog ref={ref} className={compact ? 'modal compact' : 'modal'} id={id} aria-labelledby={titleId} onPointerDown={onPointerDown} onClick={onClick}
       onInput={() => (typed.current = true)}>
-      <div className="grab" aria-hidden="true" />
       {children}
     </dialog>
   );

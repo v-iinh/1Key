@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 import { useItemLook } from '../../hooks/useItemLook';
-import { useSheetDrag } from '../../hooks/useSheetDrag';
 import { groupColor, groupIcon } from '../../lib/groupLook';
 import { trashTimeLeft, TYPES } from '../../lib/items';
 import { paintProps } from '../../lib/look';
@@ -20,7 +19,6 @@ export function DetailsSheet() {
   const ref = useRef<HTMLDialogElement>(null);
   const group = groups.find(g => g.k === openKey);
   const dismiss = useCallback(() => closeSheet(), [closeSheet]);
-  useSheetDrag(ref, dismiss);
 
   useEffect(() => {
     const sheet = ref.current;
@@ -62,7 +60,6 @@ export function DetailsSheet() {
     <dialog ref={ref} className={sheetClosing ? 'sheet closing' : 'sheet'} id="sheet" aria-labelledby="sheetTitle" onCancel={onCancel} onClick={onClick}>
       {group && (
         <>
-          <div className="grab" />
           <div className="ph" {...paintProps(look.colors)}>
             <ItemIcon look={look} />
             <div className="t">
