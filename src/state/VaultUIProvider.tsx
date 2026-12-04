@@ -24,8 +24,19 @@ export function VaultUIProvider({ children }: { children: ReactNode }) {
   const [openAccount, setOpenAccount] = useState<OpenAccount>(null);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const keyboardInput = useRef(false);
 
-  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  useEffect(() => {
+    const onKeyDown = () => { keyboardInput.current = true; };
+    const onPointerDown = () => { keyboardInput.current = false; };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+      clearTimeout(closeTimer.current);
+    };
+  }, []);
 
   const closeSheet = useCallback((instant = false) => {
     clearTimeout(closeTimer.current);
@@ -34,7 +45,9 @@ export function VaultUIProvider({ children }: { children: ReactNode }) {
       setSheetClosing(false);
       setOpenKey(null);
       // return focus to the tile that opened the sheet
-      if (key) requestAnimationFrame(() => document.querySelector<HTMLElement>(`.tile[data-k="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }));
+      if (key && keyboardInput.current) {
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(`.tile[data-k="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }));
+      }
     };
     if (!key) return;
     if (instant || prefersReducedMotion()) done();
