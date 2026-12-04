@@ -2,7 +2,8 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { useVaultUI } from '../state/vaultUI';
 import { lockNow } from './useSession';
 
-const anyDialogOpen = () => !!document.querySelector('dialog[open]');
+/** Shortcuts pause while a dialog or a right-click menu is open. */
+const anyDialogOpen = () => !!document.querySelector('dialog[open], .ctxmenu');
 
 /**
  * `/` jumps to search. Esc first closes the filter panel or leaves select mode; otherwise it locks the vault.

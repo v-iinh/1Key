@@ -48,6 +48,13 @@ export function purgeTime(item: VaultItem): number {
   return (item.deletedAt ?? 0) + TRASH_DAYS * DAY_MS;
 }
 
+/** "6d", "5h": the short countdown on a Trash tile, and whether it's in the last day. */
+export function trashCountdown(item: VaultItem, now = Date.now()): { short: string; urgent: boolean } {
+  const left = purgeTime(item) - now;
+  if (left < DAY_MS) return { short: `${Math.max(1, Math.ceil(left / 36e5))}h`, urgent: true };
+  return { short: `${Math.ceil(left / DAY_MS)}d`, urgent: false };
+}
+
 /** "Deleted for good in 3 days", for the Trash. */
 export function trashTimeLeft(item: VaultItem, now = Date.now()): string {
   const days = Math.ceil((purgeTime(item) - now) / DAY_MS);

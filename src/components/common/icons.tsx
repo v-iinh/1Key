@@ -57,6 +57,7 @@ export const ICONS = {
   sortAsc: { body: <><path d="M7 4v16M4 17l3 3 3-3M13 6h4M13 11h6M13 16h8" /></> },
   sortDesc: { body: <><path d="M7 4v16M4 17l3 3 3-3M13 6h8M13 11h6M13 16h4" /></> },
   stack: { body: <><path d="M12 4 3 8.5l9 4.5 9-4.5zM3 13l9 4.5 9-4.5" /></> },
+  clock: { body: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></> },
   terminal: { body: <><rect x="3" y="4.5" width="18" height="15" rx="2.5" /><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4" /></> },
   trash: { body: <><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5" /></> },
   unique: { body: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /><path d="M13.5 7h3a2 2 0 0 1 2 2v1M10.5 17h-3a2 2 0 0 1-2-2v-1" /></> },

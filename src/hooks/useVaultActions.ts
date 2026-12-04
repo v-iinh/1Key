@@ -52,6 +52,21 @@ export function useVaultActions() {
     if (await trashItems(new Set([id]))) toast('Moved to Trash');
   }, [trashItems]);
 
+  /** Move several items (a whole tile) to the Trash. */
+  const moveToTrash = useCallback(async (ids: Set<string>) => {
+    if (await trashItems(ids)) toast(ids.size === 1 ? 'Moved to Trash' : `Moved ${plural(ids.size, 'item', 'items')} to Trash`);
+  }, [trashItems]);
+
+  /** Archive or restore every item in a tile (from the right-click menu). */
+  const archiveItems = useCallback(async (items: VaultItem[], on: boolean) => {
+    if (items.length === 1) return setArchived(items[0], on);
+    const ids = new Set(items.filter(e => !!e.archived !== on).map(e => e.id));
+    if (!ids.size) return;
+    if (!(await saveEntries(current().map(e => (ids.has(e.id) ? withArchived(e, on) : e))))) return;
+    logActivity(`${on ? 'Archived' : 'Restored'} ${nameOrCount(items)}`, on ? 'archive' : 'restore');
+    toast(`${on ? 'Archived' : 'Restored'} ${plural(ids.size, 'item', 'items')}`);
+  }, [setArchived]);
+
   /** Trash: put items back where they were. */
   const restoreFromTrash = useCallback(async (ids: Set<string>) => {
     const items = current().filter(e => ids.has(e.id) && e.deletedAt);
@@ -243,7 +258,7 @@ export function useVaultActions() {
   }, [setSelecting]);
 
   return {
-    exportItems, setArchived, deleteItem, restoreFromTrash, deleteForever, emptyTrash, purgeTrash, archivePicked, deletePicked, moveToFolder, setLook, setPrimary, saveItem,
+    exportItems, setArchived, archiveItems, deleteItem, moveToTrash, restoreFromTrash, deleteForever, emptyTrash, purgeTrash, archivePicked, deletePicked, moveToFolder, setLook, setPrimary, saveItem,
     renameFolder, mergeFolders, restoreFolderArchived, deleteFolder, importItems, wipeVault,
   };
 }
