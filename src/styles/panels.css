@@ -86,6 +86,7 @@ label{margin:var(--s4) 0 var(--s2)}
 .mini button[aria-pressed="true"]{background:var(--line-2);color:var(--ink)}
 @media (max-width:860px){
   dialog.modal,dialog.modal.compact{width:100%;max-width:none;max-height:calc(100dvh - var(--s10) - env(safe-area-inset-top,0px));margin:auto 0 0;border-radius:24px 24px 0 0;border-width:1px 0 0}
+  dialog.modal:focus{outline:none}
   .dh{align-items:center}
   .ph .close,.dh>.icon{width:32px;height:32px;border-radius:50%;background:var(--raise)}
   .dh>.icon{margin:0}

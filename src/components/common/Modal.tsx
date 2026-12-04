@@ -38,7 +38,7 @@ export function Modal({ id, titleId, compact = false, onClose, keepOnceTyped = f
     pressedOutside.current = false;
   };
   return (
-    <dialog ref={ref} className={compact ? 'modal compact' : 'modal'} id={id} aria-labelledby={titleId} onPointerDown={onPointerDown} onClick={onClick}
+    <dialog ref={ref} className={compact ? 'modal compact' : 'modal'} id={id} tabIndex={-1} aria-labelledby={titleId} onPointerDown={onPointerDown} onClick={onClick}
       onInput={() => (typed.current = true)}>
       {children}
     </dialog>

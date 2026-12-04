@@ -13,6 +13,10 @@ export function useModalDialog(onClose: () => void) {
     const dialog = ref.current;
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
+    if (window.matchMedia('(pointer: coarse)').matches &&
+      document.activeElement === dialog.querySelector('.dh > .icon')) {
+      dialog.focus({ preventScroll: true });
+    }
     // 'close' arrives asynchronously. If the dialog was reopened in the meantime (React's development mode mounts
     // effects twice), the event is stale, so only a dialog that's really closed counts.
     const handleClose = () => {
