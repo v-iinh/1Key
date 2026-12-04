@@ -86,6 +86,17 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     if(n) setTimeout(()=>notify('info','Identities moved to Secure notes',n+(n===1?' identity was':' identities were')+' converted. Their details are in the note text.'),0);
     return list;
   }
+  /* ---------- session cache ----------
+     The encrypted vault (exactly what Firestore stores) is kept in sessionStorage for this tab, so locking and
+     unlocking again, or reloading, shows the unlock screen straight away instead of waiting on Firestore.
+     Only ciphertext is cached: never the master password, the key or decrypted items. The cache ends when the tab
+     closes and is wiped on sign-out. Firestore is still checked in the background, and newer data replaces the copy. */
+  const CK='1key.vault.';
+  const vaultFields=d=>d&&{salt:d.salt,iv:d.iv,data:d.data,iter:d.iter||ITER,version:d.version||0};
+  function cacheVault(d){try{if(d&&auth.currentUser)sessionStorage.setItem(CK+auth.currentUser.uid,JSON.stringify(vaultFields(d)));}catch{}}
+  function cachedVault(uid){try{const v=JSON.parse(sessionStorage.getItem(CK+uid)||'null');return v&&v.salt&&v.iv&&v.data&&Number.isInteger(v.version)?v:null;}catch{return null;}}
+  function clearCache(){try{Object.keys(sessionStorage).filter(k=>k.startsWith(CK)).forEach(k=>sessionStorage.removeItem(k));}catch{}}
+
   /* Save the encrypted vault. Only ciphertext is sent. A version check stops an out-of-date device from overwriting newer data. */
   async function persist(){
     const iv=crypto.getRandomValues(new Uint8Array(12));
@@ -97,10 +108,12 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
         if((snap.exists()?snap.data().version:0)!==version) throw new Error('conflict');
         tx.set(ref,{salt:b64(salt),iv:b64(iv),data:b64(ct),iter,version:version+1,updatedAt:serverTimestamp()});
       });
-      version++; return true;
+      version++;
+      remote={salt:b64(salt),iv:b64(iv),data:b64(ct),iter,version}; cacheVault(remote);
+      return true;
     }catch(e){
       if(e.message==='conflict'||e.code==='permission-denied'){
-        try{const snap=await getDoc(ref);remote=snap.data();entries=await decryptDoc(remote);version=remote.version;render();}catch(x){}
+        try{const snap=await getDoc(ref);remote=snap.data();cacheVault(remote);entries=await decryptDoc(remote);version=remote.version;render();}catch(x){}
         toast('Another device saved changes first. Latest version loaded. Repeat your edit.');
         notify('warning','Save conflict','Another device saved first, so the latest vault was loaded. Repeat your last change.'+(e.code?'\n'+e.code:''));
       }else{toast('Not saved. Check your connection and try again.');notify('error','Couldn’t save to Firebase',describe(e));}
@@ -125,18 +138,14 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     }
   };
   getRedirectResult(auth).catch(()=>{ $('siErr').textContent='Google sign-in failed. Try again.'; });
-  const doSignOut=async()=>{await signOut(auth);location.reload();};
+  const doSignOut=async()=>{clearCache();await signOut(auth);location.reload();};
   $('signOutBtn').onclick=doSignOut; $('signOut2').onclick=doSignOut;
 
-  onAuthStateChanged(auth,async user=>{
-    if(!user){show('signin');return;}
-    booting('Loading your vault');
-    try{ const snap=await getDoc(vaultRef()); remote=snap.exists()?snap.data():null; }
-    catch(x){
-      if(x.code==='permission-denied'){ await signOut(auth); show('signin'); $('siErr').textContent='Firestore denied access. Check the signed-in Google account and ensure the latest rules are deployed to the configured Firebase project.'; }
-      else{ show('signin'); $('siErr').textContent='Could not reach the vault. Check your connection and try again.'; notify('error','Couldn’t load the vault',describe(x)); }
-      return;
-    }
+  function denied(){
+    clearCache(); signOut(auth); show('signin');
+    $('siErr').textContent='Firestore denied access. Check the signed-in Google account and ensure the latest rules are deployed to the configured Firebase project.';
+  }
+  function prepareLock(user){
     const fresh=!remote;
     $('lockTitle').textContent=fresh?'Create your vault':'Unlock your vault';
     $('lockSub').textContent=fresh?'Choose a master password. It encrypts your vault before anything leaves this device, and it can’t be recovered if you forget it.':'Signed in as '+(user.email||'')+'.';
@@ -145,7 +154,37 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     $('confirmWrap').classList.toggle('hidden',!fresh); $('mp2').required=fresh;
     $('mp').autocomplete='off';
     const em=user.email||''; $('who').textContent=em; $('avatar').textContent=(em[0]||'?').toUpperCase();
-    show('lock'); $('mp').focus();
+  }
+  /* Newer data from Firestore arrived after the cached copy was used. */
+  async function applyRemote(fresh,user){
+    const before=remote; remote=fresh; cacheVault(fresh);
+    if(!cryptoKey){ if(!before!==!fresh&&!$('lock').classList.contains('hidden')) prepareLock(user); return; }
+    if(!fresh||fresh.salt!==before?.salt){ notify('warning','Vault changed on another device','It was recreated or removed there, so this device locked.'); lock(); return; }
+    try{ entries=await decryptDoc(fresh); version=fresh.version; render(); toast('Updated with changes from another device'); }
+    catch(x){ notify('error','Couldn’t read the newer vault',describe(x)); lock(); }
+  }
+  onAuthStateChanged(auth,async user=>{
+    if(!user){clearCache();show('signin');return;}
+    const cached=cachedVault(user.uid);
+    if(cached){
+      remote=cached; prepareLock(user); show('lock'); $('mp').focus();
+      getDoc(vaultRef()).then(snap=>{
+        const fresh=snap.exists()?vaultFields(snap.data()):null;
+        if(!fresh||!remote||fresh.version!==remote.version||fresh.iv!==remote.iv) applyRemote(fresh,user);
+      }).catch(x=>{
+        if(x.code==='permission-denied') denied();
+        else notify('warning','Using the copy saved in this tab','Firestore couldn’t be reached, so newer changes from other devices may be missing. Saving needs a connection.\n'+describe(x));
+      });
+      return;
+    }
+    booting('Loading your vault');
+    try{ const snap=await getDoc(vaultRef()); remote=snap.exists()?vaultFields(snap.data()):null; if(remote) cacheVault(remote); }
+    catch(x){
+      if(x.code==='permission-denied') denied();
+      else{ show('signin'); $('siErr').textContent='Could not reach the vault. Check your connection and try again.'; notify('error','Couldn’t load the vault',describe(x)); }
+      return;
+    }
+    prepareLock(user); show('lock'); $('mp').focus();
   });
 
   /* ---------- unlock (master password never leaves the device) ---------- */
@@ -215,6 +254,10 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     sortDesc:SV+'<path d="M7 4v16M4 17l3 3 3-3M13 6h8M13 11h6M13 16h4"/></svg>',
     stack:SV+'<path d="M12 4 3 8.5l9 4.5 9-4.5zM3 13l9 4.5 9-4.5"/></svg>',
     selectAll:SV+'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16 9.5"/></svg>',
+    gear:SV+'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    search:SV+'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+    filter:SV+'<path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+    grid:SV+'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',
     plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
   };
   function iconBtn(icon,label,onclick){const b=el('button','icon');b.type='button';b.innerHTML=IC[icon];b.setAttribute('aria-label',label);b.title=label;b.onclick=onclick;return b;}
@@ -246,7 +289,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     if(/^data:image\/(png|jpe?g|gif|webp|svg\+xml|avif);base64,[a-z0-9+\/=\s]+$/i.test(v)) return v.replace(/\s+/g,'');
     try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
   }
-  const groupAccounts=g=>entries.filter(a=>gk(a)===g.k);
+  const groupAccounts=g=>entries.filter(a=>gk(a)===(g.nk||g.k));
   const groupIcon=g=>groupAccounts(g).map(a=>a.icon).find(Boolean)||'';
   const groupColor=g=>groupAccounts(g).map(a=>a.color).find(Boolean)||'';
   function colorsFor(hex){
@@ -285,7 +328,11 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const state=icon?iconState.get(icon):false;
     if(!icon||state===false){showMono();return ico;}
     if(state===true){showImg();return ico;}
-    showMono(); loadIcon(icon).then(ok=>{if(ok)showImg();});
+    /* Not checked yet this session: show the image right away (the browser's HTTP cache usually has it, so there is
+       no flash of initials after a reload), and fall back to initials if it turns out to be broken. */
+    showImg(); const img=ico.querySelector('img');
+    img.addEventListener('error',()=>{if(ico.contains(img))showMono();},{once:true});
+    loadIcon(icon).then(ok=>{if(!ok&&ico.contains(img))showMono();});
     return ico;
   }
   function paint(node,colors){node.style.setProperty('--tile-bg',colors.bg);node.style.setProperty('--tile-ink',colors.ink);node.dataset.tone=colors.tone;}
@@ -356,6 +403,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     folderOf(view)?$('foldersBtnM').setAttribute('aria-current','page'):$('foldersBtnM').removeAttribute('aria-current');
   }
   function setView(v){
+    if(!folderOf(v)) filt.flags.delete('archived');
     view=v; closeSheet(true); picked.clear(); if(filterOpen()) setFilterOpen(false);
     paintNavCurrent();
     render(); window.scrollTo({top:0}); document.querySelector('.scroll')?.scrollTo({top:0});
@@ -365,29 +413,56 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   function setLayout(l){layout=l;try{localStorage.setItem('1key.layout',l);}catch(e){}render();}
   document.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>setLayout(b.dataset.layout));
 
-  /* ---------- filters ---------- */
-  const filt={types:new Set(),flags:new Set(),sort:'az',showArchived:false};
+  /* ---------- filters ----------
+     Type, folder and "show only" checks narrow the grid; sort orders it. Counts next to each option are tiles in the
+     current page, so they match what you'll see. Checks combine with "all" (every check must match) or "any". */
+  const filt={types:new Set(),folders:new Set(),flags:new Set(),sort:'az',match:'all'};
   let reuse=new Map();
+  const pwClasses=p=>[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(r=>r.test(p)).length;
+  function expEnd(e){const m=/^(\d{2})\/(\d{2})$/.exec(fv(e,'exp'));return m?new Date(2000+ +m[2],+m[1],0,23,59,59):null;}
+  const DAY=864e5;
   const FLAGS=[
-    {k:'reused',label:'Reused password',test:e=>typeOf(e)==='login'&&!!e.pass&&(reuse.get(e.pass)||0)>1},
-    {k:'nopass',label:'No password',test:e=>typeOf(e)==='login'&&!e.pass},
-    {k:'nouser',label:'No username',test:e=>typeOf(e)==='login'&&!e.user},
-    {k:'notes',label:'Has notes',test:e=>!!(e.notes||'').trim()},
-    {k:'noicon',label:'No icon',test:e=>!entries.some(a=>gk(a)===gk(e)&&a.icon)}
+    {k:'archived',group:'Status',label:'Archived',hint:'Archived items in this folder',folderOnly:true,status:true,test:e=>!!e.archived},
+    {k:'reused',group:'Security',label:'Reused password',hint:'Same password as another login',test:e=>typeOf(e)==='login'&&!!e.pass&&(reuse.get(e.pass)||0)>1},
+    {k:'weak',group:'Security',label:'Weak password',hint:'Short, or uses few kinds of characters',test:e=>typeOf(e)==='login'&&!!e.pass&&(e.pass.length<10||(pwClasses(e.pass)<3&&e.pass.length<16))},
+    {k:'nopass',group:'Security',label:'No password',test:e=>typeOf(e)==='login'&&!e.pass},
+    {k:'expired',group:'Security',label:'Card expired',test:e=>typeOf(e)==='card'&&!!expEnd(e)&&expEnd(e)<Date.now()},
+    {k:'expiring',group:'Security',label:'Card expiring soon',hint:'Within the next 90 days',test:e=>{const d=typeOf(e)==='card'&&expEnd(e);return !!d&&d>=Date.now()&&d-Date.now()<90*DAY;}},
+    {k:'nouser',group:'Details',label:'No username',test:e=>typeOf(e)==='login'&&!e.user},
+    {k:'notes',group:'Details',label:'Has notes',test:e=>!!(e.notes||'').trim()},
+    {k:'noicon',group:'Details',label:'No icon',test:e=>!entries.some(a=>gk(a)===gk(e)&&a.icon)},
+    {k:'multi',group:'Details',label:'Several under one name',hint:'Names with more than one item',test:e=>entries.filter(a=>gk(a)===gk(e)&&!!a.archived===!!e.archived).length>1}
   ];
-  const SORTS=[['az','Name A–Z','sortAsc'],['za','Name Z–A','sortDesc'],['most','Most items','stack']];
+  const SORTS=[['az','Name A–Z','sortAsc'],['za','Name Z–A','sortDesc'],['recent','Recently edited','restore'],['most','Most items','stack']];
   const filterable=()=>view==='all'||view==='archived'||view.startsWith('folder:');
-  const filtering=()=>filterable()&&(filt.types.size>0||filt.flags.size>0);
-  const filterCount=()=>filt.types.size+filt.flags.size+(filt.sort!=='az'?1:0)+(folderOf(view)&&filt.showArchived?1:0);
+  const checks=()=>[...filt.flags].filter(k=>k!=='archived');
+  /* "x of y" counts: filters other than the folder's Archived switch */
+  const filtering=()=>filterable()&&(filt.types.size>0||(!folderOf(view)&&filt.folders.size>0)||checks().length>0);
+  const anyFilter=()=>filtering()||(!!folderOf(view)&&filt.flags.has('archived'));
+  const filterCount=()=>filterable()?filt.types.size+(folderOf(view)?0:filt.folders.size)+filt.flags.size+(filt.sort!=='az'?1:0):0;
   function countReuse(){reuse=new Map();entries.forEach(e=>{if(typeOf(e)==='login'&&e.pass)reuse.set(e.pass,(reuse.get(e.pass)||0)+1);});}
-  function inCurrentView(e){const fo=folderOf(view);return view==='archived'?!!e.archived:(!e.archived||!!fo&&filt.showArchived)&&(!fo||e.folder===fo);}
-  function passFilter(e){
+  /* Archived items show on the Archived page, or in a folder when Filter > Archived is on. A view never mixes the two,
+     so a selection is always all active (Archive) or all archived (Restore). */
+  const archivedMode=()=>view==='archived'||(!!folderOf(view)&&filt.flags.has('archived'));
+  function inCurrentView(e){const fo=folderOf(view);return (archivedMode()?!!e.archived:!e.archived)&&(!fo||e.folder===fo);}
+  function passFilter(e,skip){
     if(!filterable()) return true;
-    if(filt.types.size&&!filt.types.has(typeOf(e))) return false;
-    for(const k of filt.flags){const f=FLAGS.find(x=>x.k===k);if(f&&!f.test(e))return false;}
+    if(skip!=='types'&&filt.types.size&&!filt.types.has(typeOf(e))) return false;
+    if(skip!=='folders'&&!folderOf(view)&&filt.folders.size&&!filt.folders.has(e.folder||'')) return false;
+    if(skip!=='flags'){
+      const ks=checks(); if(ks.length){
+        const hit=k=>FLAGS.find(x=>x.k===k).test(e);
+        if(filt.match==='any'?!ks.some(hit):!ks.every(hit)) return false;
+      }
+    }
     return true;
   }
-  function clearFilters(){filt.types.clear();filt.flags.clear();filt.sort='az';filt.showArchived=false;}
+  function clearFilters(){filt.types.clear();filt.folders.clear();filt.flags.clear();filt.sort='az';filt.match='all';}
+  const lastEdit=g=>Math.max(0,...g.accts.map(a=>a.updated||0));
+  function sortGroups(list){
+    const s=filterable()?filt.sort:'az';
+    return list.sort((a,b)=>s==='za'?byName(b.name,a.name):s==='most'?(b.accts.length-a.accts.length)||byName(a.name,b.name):s==='recent'?(lastEdit(b)-lastEdit(a))||byName(a.name,b.name):byName(a.name,b.name));
+  }
 
   function visibleGroups(){
     const q=$('q').value.trim().toLowerCase();
@@ -398,8 +473,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const hits=entries.filter(e=>inView(e)&&passFilter(e)&&(!q||text(e).includes(q)));
     const groups=new Map();
     hits.forEach(e=>{const k=gk(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e);});
-    return [...groups.entries()].map(([k,accts])=>({k,accts:accts.sort((a,b)=>Number(!!b.primary)-Number(!!a.primary)||byName(summary(a),summary(b))),name:accts[0].subject.trim(),type:typeOf(accts[0])}))
-      .sort((a,b)=>filterable()&&filt.sort==='za'?byName(b.name,a.name):filterable()&&filt.sort==='most'?(b.accts.length-a.accts.length)||byName(a.name,b.name):byName(a.name,b.name));
+    return sortGroups([...groups.entries()].map(([k,accts])=>({k,nk:gk(accts[0]),archived:accts.every(a=>a.archived),accts:accts.sort((a,b)=>Number(!!b.primary)-Number(!!a.primary)||byName(summary(a),summary(b))),name:accts[0].subject.trim(),type:typeOf(accts[0])})) );
   }
 
   function render(){
@@ -410,35 +484,38 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     $('nAll').textContent=nAll||''; $('nArch').textContent=nArch||'';
     const fo=folderOf(view);
     $('viewTitle').textContent=view==='archived'?'Archived':view==='all'?'All items':fo?fo:TYPES[view].plural;
-    $('folderRename').classList.toggle('hidden',!fo); $('folderDelete').classList.toggle('hidden',!fo);
+    $('folderSettings').classList.toggle('hidden',!fo);
     renderFolders();
     $('chips').querySelectorAll('button').forEach(b=>{const t=b.dataset.type;b.setAttribute('aria-pressed',t?filt.types.size===1&&filt.types.has(t):!filt.types.size);});
     const groups=visibleGroups();
     const n=groups.reduce((s,g)=>s+g.accts.length,0);
     const total=filtering()?entries.filter(inCurrentView).length:null;
-    $('count').textContent=total!==null?n+' of '+total+' items':n+(n===1?' item':' items');
+    const arcF=!!folderOf(view)&&archivedMode();
+    $('count').textContent=total!==null?n+' of '+total+(arcF?' archived items':' items'):n+(arcF?(n===1?' archived item':' archived items'):(n===1?' item':' items'));
     paintFilterBar();
 
     if(!groups.length){
       const box=el('div','empty');
-      let msg;
       const T=TYPES[view];
-      if(filtering()&&!q) msg='Nothing matches these filters.';
-      else if(q) msg='Nothing matches “'+$('q').value.trim()+'”. Search looks in names, usernames, cardholder names and notes.';
-      else if(view==='archived') msg='Nothing is archived. Archive an item to keep it out of your main list without deleting it.';
-      else if(fo&&!filt.showArchived&&entries.some(e=>e.archived&&e.folder===fo)) msg='Everything in this folder is archived. Use Filter to show archived items.';
-      else if(!entries.length) msg='Your vault is empty. Add a login, card, bank account or note to get started.';
-      else if(T&&!entries.some(e=>typeOf(e)===view)) msg='No '+T.plural.toLowerCase()+' yet.';
-      else if(T) msg='Every '+T.noun+' is archived. Open Archived to see them.';
-      else msg='Everything is archived. Open Archived to see it.';
+      const folderAllArchived=fo&&!archivedMode()&&entries.some(e=>e.archived&&e.folder===fo);
+      const [icon,title,msg]=
+        q?['search','No results','Nothing matches “'+$('q').value.trim()+'”. Search looks in names, usernames, cardholder names and notes.']:
+        anyFilter()?['filter','No matches','Nothing matches these filters. Try removing one.']:
+        view==='archived'?['archive','Nothing archived','Archive an item to keep it out of your main list without deleting it.']:
+        folderAllArchived?['archive','Everything here is archived','Choose Filter, then Archived, to see this folder’s archived items.']:
+        !entries.length?['key','Your vault is empty','Add a login, card, bank account or note to get started.']:
+        T&&!entries.some(e=>typeOf(e)===view)?['grid','No '+T.plural.toLowerCase()+' yet','Add one to see it here.']:
+        ['archive','Everything is archived','Open Archived to see your items.'];
+      const ei=el('span','empty-i'); ei.innerHTML=IC[icon]; box.appendChild(ei);
+      box.appendChild(el('h3',null,title));
       box.appendChild(el('p',null,msg));
-      if(filtering()){const b=textBtn('ghost','Clear filters',()=>{clearFilters();render();},'xcircle');box.appendChild(b);}
+      if(anyFilter()){const b=textBtn('ghost','Clear filters',()=>{clearFilters();render();},'xcircle');box.appendChild(b);}
       if(!q&&view!=='archived'&&(!entries.length||(TYPES[view]&&!entries.some(e=>typeOf(e)===view)))){const b=textBtn('',TYPES[view]?'Add '+TYPES[view].noun:'Add item',()=>openDlg(),'plus');box.appendChild(b);}
       grid.appendChild(box);
     }
     groups.forEach(g=>{
       const t=el('button','tile'); t.type='button'; t.dataset.k=g.k;
-      if(view==='archived') t.classList.add('arch');
+      if(g.archived) t.classList.add('arch');
       t.setAttribute('aria-label',g.name+', '+TYPES[g.type].label+(g.accts.length>1?', '+g.accts.length+' items':''));
       t.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(t,c)));
       const tx=el('span','tx');
@@ -474,8 +551,9 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const pills=[];
     if(on){
       filt.types.forEach(t=>pills.push([TYPES[t].plural,()=>filt.types.delete(t)]));
-      filt.flags.forEach(k=>pills.push([FLAGS.find(f=>f.k===k).label,()=>filt.flags.delete(k)]));
-      if(folderOf(view)&&filt.showArchived) pills.push(['Show archived',()=>{filt.showArchived=false;}]);
+      if(!folderOf(view)) filt.folders.forEach(f=>pills.push([f?'Folder: '+f:'No folder',()=>filt.folders.delete(f)]));
+      filt.flags.forEach(k=>{const f=FLAGS.find(x=>x.k===k);if(f&&(!f.folderOnly||folderOf(view)))pills.push([f.label,()=>filt.flags.delete(k)]);});
+      if(checks().length>1&&filt.match==='any') pills.push(['Match any',()=>{filt.match='all';}]);
       if(filt.sort!=='az') pills.push([SORTS.find(x=>x[0]===filt.sort)[1],()=>{filt.sort='az';}]);
     }
     pills.forEach(([label,off])=>{const b=el('button','af');b.type='button';b.append(label);b.insertAdjacentHTML('beforeend',IC.close);b.setAttribute('aria-label','Remove filter: '+label);b.onclick=()=>{off();render();if(filterOpen())buildFilter();};bar.appendChild(b);});
@@ -483,48 +561,71 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     bar.classList.toggle('hidden',!pills.length);
   }
   const filterOpen=()=>!$('filterPop').classList.contains('hidden');
+  /* tiles in this page that an option would show on its own (other sections still apply) */
+  function tilesFor(skip,test){
+    return new Set(entries.filter(e=>(test.status?true:inCurrentView(e))&&passFilter(e,skip)&&test(e)).map(gk)).size;
+  }
+  function section(title,extra){const sec=el('section','sec'),h=el('h4',null,title);if(extra)h.appendChild(extra);sec.appendChild(h);return sec;}
+  function chip(label,icon,count,pressed,onclick,radio){
+    const b=el('button','chip2'+(count===0?' zero':'')); b.type='button';
+    if(icon) b.innerHTML=IC[icon];
+    b.appendChild(el('span','t',label)); if(count!=null) b.appendChild(el('span','c',String(count)));
+    if(radio){b.setAttribute('role','radio');b.setAttribute('aria-checked',pressed);}else b.setAttribute('aria-pressed',pressed);
+    b.onclick=onclick; return b;
+  }
+  function refreshFilter(){render();buildFilter();}
   function buildFilter(){
-    const active=entries.filter(inCurrentView);
-    const T=$('fpTypes'); T.textContent='';
-    TYPE_ORDER.forEach(t=>{
-      const b=el('button','fp-opt'); b.type='button'; b.innerHTML=IC[TYPES[t].icon]; b.append(TYPES[t].short||TYPES[t].plural);
-      b.setAttribute('aria-pressed',filt.types.has(t));
-      b.onclick=()=>{filt.types.has(t)?filt.types.delete(t):filt.types.add(t);render();buildFilter();};
-      T.appendChild(b);
-    });
     countReuse();
-    const F=$('fpFlags'); F.textContent='';
-    FLAGS.forEach(f=>{
-      const l=el('label','fp-check'), c=el('input'); c.type='checkbox'; c.checked=filt.flags.has(f.k);
-      c.onchange=()=>{c.checked?filt.flags.add(f.k):filt.flags.delete(f.k);render();};
-      const tiles=new Set(active.filter(f.test).map(gk)).size;
-      l.append(c,f.label); l.appendChild(el('span','n',String(tiles))); l.title=tiles===1?'1 tile':tiles+' tiles'; F.appendChild(l);
-    });
-    const folderSection=$('fpFolderSection'), folderOptions=$('fpFolderOptions'), fo=folderOf(view);
-    folderSection.classList.toggle('hidden',!fo);
-    folderOptions.textContent='';
-    if(fo){
-      const l=el('label','fp-check'), c=el('input'); c.type='checkbox'; c.checked=filt.showArchived;
-      c.onchange=()=>{filt.showArchived=c.checked;render();buildFilter();};
-      l.append(c,'Show archived items'); folderOptions.appendChild(l);
+    const body=$('fpBody'), keep=body.scrollTop; body.textContent='';
+    const fo=folderOf(view);
+    // type
+    const st=section('Type'), ct=el('div','chips2'); st.appendChild(ct);
+    TYPE_ORDER.forEach(t=>ct.appendChild(chip(TYPES[t].short||TYPES[t].plural,TYPES[t].icon,tilesFor('types',e=>typeOf(e)===t),filt.types.has(t),()=>{filt.types.has(t)?filt.types.delete(t):filt.types.add(t);refreshFilter();})));
+    body.appendChild(st);
+    // folder (not on a folder's own page)
+    const names=folderNames();
+    if(!fo&&names.length){
+      const sf=section('Folder'), cf=el('div','chips2'); sf.appendChild(cf);
+      [...names,''].forEach(f=>cf.appendChild(chip(f||'No folder',f?'folder':'folderOut',tilesFor('folders',e=>(e.folder||'')===f),filt.folders.has(f),()=>{filt.folders.has(f)?filt.folders.delete(f):filt.folders.add(f);refreshFilter();})));
+      body.appendChild(sf);
     }
-    const S=$('fpSort'); S.textContent=''; S.setAttribute('role','radiogroup'); S.setAttribute('aria-label','Sort');
-    SORTS.forEach(([k,label,icon])=>{
-      const b=el('button','fp-opt'); b.innerHTML=IC[icon]; b.append(label); b.type='button'; b.setAttribute('role','radio'); b.setAttribute('aria-checked',filt.sort===k);
-      b.onclick=()=>{filt.sort=k;render();buildFilter();};
-      S.appendChild(b);
+    // show only
+    let mini=null;
+    if(checks().length>1){
+      mini=el('span','mini'); mini.setAttribute('role','group'); mini.setAttribute('aria-label','Match');
+      [['all','Match all'],['any','Match any']].forEach(([k,l])=>{const b=el('button',null,l);b.type='button';b.setAttribute('aria-pressed',filt.match===k);b.onclick=()=>{filt.match=k;refreshFilter();};mini.appendChild(b);});
+    }
+    const so=section('Show only',mini), list=el('div','checks'); so.appendChild(list);
+    let group='';
+    FLAGS.filter(f=>!f.folderOnly||fo).forEach(f=>{
+      if(f.group!==group){group=f.group;const g=el('div','fgroup',group);list.appendChild(g);}
+      const n=f.status?new Set(entries.filter(e=>e.archived&&e.folder===fo&&passFilter(e,'flags')).map(gk)).size:tilesFor('flags',f.test);
+      const l=el('label','check'+(n===0?' zero':'')), c=el('input'); c.type='checkbox'; c.checked=filt.flags.has(f.k);
+      c.onchange=()=>{c.checked?filt.flags.add(f.k):filt.flags.delete(f.k);refreshFilter();};
+      const t=el('span','t',f.label); if(f.hint) t.appendChild(el('small',null,f.hint));
+      l.append(c,t,el('span','c',String(n))); list.appendChild(l);
     });
+    body.appendChild(so);
+    // sort
+    const ss=section('Sort'), cs=el('div','chips2'); cs.setAttribute('role','radiogroup'); cs.setAttribute('aria-label','Sort'); ss.appendChild(cs);
+    SORTS.forEach(([k,label,icon])=>cs.appendChild(chip(label,icon,null,filt.sort===k,()=>{filt.sort=k;refreshFilter();},true)));
+    body.appendChild(ss);
+    body.scrollTop=keep;
+    // header + footer reflect the result
+    const shown=visibleGroups().reduce((c,g)=>c+g.accts.length,0), total=entries.filter(inCurrentView).length;
+    $('fpSub').textContent=anyFilter()?'Showing '+shown+' of '+total+(fo&&archivedMode()?' archived':'')+' items':'Showing all '+total+(fo&&archivedMode()?' archived':'')+' items';
+    setLabel($('fpDone'),shown===1?'Show 1 item':'Show '+shown+' items');
     $('fpClear').disabled=!filterCount();
   }
   function setFilterOpen(open){
     if(open&&selecting) setSelecting(false);
     $('filterPop').classList.toggle('hidden',!open); $('fpScrim').classList.toggle('hidden',!open);
     $('filterBtn').setAttribute('aria-expanded',open);
-    if(open){buildFilter();$('filterPop').querySelector('button')?.focus();}
+    if(open){buildFilter();$('fpClose').focus();}
   }
   $('filterBtn').onclick=()=>setFilterOpen(!filterOpen());
-  $('fpDone').onclick=()=>{setFilterOpen(false);$('filterBtn').focus();};
-  $('fpClear').onclick=()=>{clearFilters();render();buildFilter();};
+  $('fpDone').onclick=$('fpClose').onclick=()=>{setFilterOpen(false);$('filterBtn').focus();};
+  $('fpClear').onclick=()=>{clearFilters();refreshFilter();};
   $('fpScrim').onclick=()=>setFilterOpen(false);
   document.addEventListener('pointerdown',e=>{if(filterOpen()&&!e.target.closest('#filterPop,#filterBtn,#fpScrim'))setFilterOpen(false);});
 
@@ -544,11 +645,9 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const n=picked.size;
     $('bulkCount').textContent=n+' selected';
     setLabel($('bulkAll'),n&&n===vis.size?'Select none':'Select all',n&&n===vis.size?'xcircle':'selectAll');
-    const selected=entries.filter(e=>picked.has(e.id));
-    const allArchived=selected.length?selected.every(e=>e.archived):view==='archived';
-    const someArchived=selected.some(e=>e.archived);
-    const archiveLabel=allArchived?'Restore':someArchived?'Archive/restore':'Archive';
-    setLabel($('bulkArchive'),archiveLabel,allArchived?'restore':'archive');
+    const restore=archivedMode();
+    setLabel($('bulkArchive'),restore?'Restore':'Archive',restore?'restore':'archive');
+    $('bulkArchive').setAttribute('aria-label',restore?'Restore':'Archive');
     ['bulkArchive','bulkDelete','bulkFolder'].forEach(id=>$(id).disabled=!n);
     if(!n) resetBulkDelete();
   }
@@ -556,14 +655,14 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   $('selectBtn').onclick=()=>setSelecting(!selecting);
   $('bulkDone').onclick=()=>setSelecting(false);
   $('bulkAll').onclick=()=>{const ids=visibleIds();if(picked.size===ids.length)picked.clear();else ids.forEach(id=>picked.add(id));render();};
-  $('bulkArchive').onclick=async()=>{
-    const selected=entries.filter(e=>picked.has(e.id)), n=selected.length;
-    const allArchived=selected.length>0&&selected.every(e=>e.archived);
-    const someArchived=selected.some(e=>e.archived);
-    selected.forEach(e=>e.archived=!e.archived);
+  async function bulkSetArchived(on){
+    const list=entries.filter(e=>picked.has(e.id)&&!!e.archived!==on), n=list.length; if(!n) return;
+    list.forEach(e=>{if(on)e.archived=true;else delete e.archived;});
+    const folders=[...new Set(list.map(e=>e.folder).filter(Boolean))];
     const ok=await persist(); setSelecting(false);
-    if(ok) toast((allArchived?'Restored ':someArchived?'Updated archive status for ':'Archived ')+n+(n===1?' item':' items'));
-  };
+    if(ok) toast((on?'Archived ':'Restored ')+plural(n,'item','items')+(folders.length===1&&!folderOf(view)?(on?'. Still in ':' to ')+folders[0]:''));
+  }
+  $('bulkArchive').onclick=()=>bulkSetArchived(!archivedMode());
   $('bulkDelete').onclick=async()=>{
     const b=$('bulkDelete'), n=picked.size;
     if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');setLabel(b,'Delete '+n+'?');return;}
@@ -649,12 +748,8 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       a.appendChild(primary);
     }
     a.appendChild(textBtn('ghost sm','Edit',()=>openDlg(e),'edit'));
-    a.appendChild(textBtn('ghost sm',e.archived?'Restore':'Archive',async()=>{e.archived=!e.archived;await persist();render();toast(e.archived?'Archived':'Restored');},e.archived?'restore':'archive'));
-    const del=textBtn('danger sm','Delete',async()=>{
-      if(del.dataset.sure){entries=entries.filter(x=>x.id!==e.id);await persist();render();toast('Deleted');}
-      else{del.dataset.sure=1;del.classList.add('sure');setLabel(del,'Confirm delete');setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove('sure');setLabel(del,'Delete');}},4000);}
-    },'trash');
-    a.appendChild(del); frag.appendChild(a); return frag;
+    a.appendChild(textBtn('ghost sm','Settings',()=>openItemSettings(e),'gear'));
+    frag.appendChild(a); return frag;
   }
   function acctBlock(e){const box=el('section','acct');box.appendChild(acctBody(e));return box;}
 
@@ -711,9 +806,11 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const h=el('div','ph');
     h.appendChild(iconMark(g.name,groupIcon(g),groupColor(g),c=>paint(h,c)));
     const t=el('div','t'); const h3=el('h3',null,g.name); h3.id='sheetTitle'; t.appendChild(h3);
-    t.appendChild(el('p',null,g.accts.length>1?g.accts.length+' '+TYPES[g.type].plural.toLowerCase():(g.accts[0].archived?'Archived':TYPES[g.type].label)));
+    const fs=[...new Set(g.accts.map(a=>a.folder).filter(Boolean))];
+    const bits=[g.accts.length>1?g.accts.length+' '+TYPES[g.type].plural.toLowerCase():TYPES[g.type].label, g.archived?'Archived':'', fs.length===1?'in '+fs[0]:fs.length>1?'in '+fs.length+' folders':''].filter(Boolean);
+    t.appendChild(el('p',null,bits.join(', ')));
     h.appendChild(t);
-    h.appendChild(iconBtn('image','Icon and color',()=>openLook(g.k)));
+    h.appendChild(iconBtn('image','Icon and color',()=>openLook(g.nk||g.k)));
     h.appendChild(Object.assign(iconBtn('close','Close',()=>closeSheet()),{className:'icon close'}));
     sheet.appendChild(h);
     const b=el('div','pb');
@@ -828,6 +925,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const T=TYPES[t], prev=formType; formType=t;
     typePicker.querySelectorAll('.typebtn').forEach(b=>{const on=b.dataset.type===t;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;});
     $('dlgTitle').textContent=(editing?'Edit ':'Add ')+T.noun;
+    $('dlgSub').textContent=editing?'Changes are encrypted before they’re saved.':'Choose a type, then fill in what you have. Only the name is required.';
     $('f-subjectLabel').textContent=T.nameLabel; $('f-subject').placeholder=T.namePh;
     $('f-login').classList.toggle('hidden',t!=='login');
     $('f-notesLabel').textContent=t==='note'?'Note':'Notes';
@@ -907,6 +1005,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     if(t==='login'){data.user=$('f-user').value.trim();data.pass=$('f-pass').value;}
     else{data.fields={};TYPES[t].fields.forEach(f=>{const v=$('x-'+f.k).value.trim();if(v)data.fields[f.k]=v;});}
     if(!data.subject) return;
+    data.updated=Date.now();
     if(editing) Object.assign(editing,data);
     else{ editing={id:crypto.randomUUID(),...data}; entries.push(editing); }
     /* Icon and color belong to the name: an item joining a name takes that name's look. */
@@ -920,6 +1019,35 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   });
 
 
+
+  /* ---------- item settings: folder, archive and delete for one item ---------- */
+  let isetItem=null;
+  function isetRow(icon,label,value,onclick,cls){
+    const b=el('button','fitem'+(cls?' '+cls:'')); b.type='button'; b.innerHTML=IC[icon];
+    b.appendChild(el('span','fi-t',label)); if(value!=null) b.appendChild(el('span','n',value));
+    b.onclick=onclick; return b;
+  }
+  function openItemSettings(e){
+    isetItem=e; $('isetTitle').textContent=e.subject.trim();
+    $('isetSub').textContent=TYPES[typeOf(e)].label+(typeOf(e)==='login'&&e.user?', '+e.user:typeOf(e)!=='login'&&typeOf(e)!=='note'?', '+summary(e):'')+(e.archived?', archived':'');
+    const box=$('isetList'); box.textContent='';
+    box.appendChild(isetRow('folder',e.folder?'Move to another folder':'Move to folder',e.folder||'None',()=>{$('iset').close();openFolderFor([e.id]);}));
+    box.appendChild(isetRow(e.archived?'restore':'archive',e.archived?'Restore':'Archive',null,async()=>{
+      $('iset').close();
+      const on=!e.archived; if(on)e.archived=true;else delete e.archived;
+      const ok=await persist(); render(); if(!ok) return;
+      const fo=folderOf(view);
+      if(on) toast(e.folder?(fo?'Archived. Filter by Archived to see it here':'Archived. Still in '+e.folder):'Archived');
+      else toast(e.folder&&!fo?'Restored to '+e.folder:'Restored');
+    }));
+    const del=isetRow('trash','Delete',null,async()=>{
+      if(!del.dataset.sure){del.dataset.sure=1;del.classList.add('sure');del.querySelector('.fi-t').textContent='Tap again to delete';setTimeout(()=>{if(del.isConnected&&del.dataset.sure){delete del.dataset.sure;del.classList.remove('sure');del.querySelector('.fi-t').textContent='Delete';}},4000);return;}
+      $('iset').close(); entries=entries.filter(x=>x.id!==e.id); const ok=await persist(); render(); if(ok) toast('Deleted');
+    },'danger');
+    const dz=$('isetDanger'); dz.textContent=''; dz.appendChild(del);
+    $('iset').showModal();
+  }
+  $('closeIset').onclick=()=>$('iset').close();
   /* ---------- icon and color (shared by every item with the same name) ---------- */
   let lookKey=null, lookName='';
   function openLook(k){
@@ -931,6 +1059,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     syncPicker(); drawPreview(); $('lookDlg').showModal();
   }
   $('closeLook').onclick=$('cancelLook').onclick=()=>$('lookDlg').close();
+  $('lookReset').onclick=()=>{$('f-icon').value='';$('f-color').value='';$('f-icon').setCustomValidity('');$('f-color').setCustomValidity('');syncPicker();drawPreview();};
   $('lookForm').addEventListener('submit',async ev=>{
     ev.preventDefault();
     const icon=normalizeIcon($('f-icon').value), color=normalizeHex($('f-color').value);
@@ -948,7 +1077,8 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     names.forEach(f=>{
       const b=el('button','nav'); b.type='button'; b.dataset.view='folder:'+f; b.innerHTML=IC.folder;
       b.appendChild(el('span','nav-t',f));
-      const c=entries.filter(e=>!e.archived&&e.folder===f).length; b.appendChild(el('span','n',c?String(c):''));
+      const c=entries.filter(e=>!e.archived&&e.folder===f).length, a=entries.filter(e=>e.archived&&e.folder===f).length;
+      b.appendChild(el('span','n',c?String(c):a?'0':'')); b.title=f+': '+plural(c,'item','items')+(a?', '+a+' archived':'');
       if(view==='folder:'+f) b.setAttribute('aria-current','page');
       b.onclick=()=>setView('folder:'+f); list.appendChild(b);
     });
@@ -965,66 +1095,97 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     });
   }
   /* Move the selected items into a folder (from select mode). */
+  let folderIds=[];
   async function fileSelected(name){
-    const n=picked.size;
-    entries.forEach(e=>{if(picked.has(e.id)){if(name)e.folder=name;else delete e.folder;}});
+    const ids=new Set(folderIds), n=ids.size, fromSheet=!selecting;
+    entries.forEach(e=>{if(ids.has(e.id)){if(name)e.folder=name;else delete e.folder;}});
     $('folderDlg').close();
-    const ok=await persist(); setSelecting(false);
+    const ok=await persist(); if(selecting) setSelecting(false); else render();
     if(ok) toast(name?'Moved '+plural(n,'item','items')+' to '+name:'Removed '+plural(n,'item','items')+' from their folder');
   }
-  let folderMode='move';
-  function folderDialog(mode){
-    folderMode=mode; const rename=mode==='rename';
-    $('folderTitle').textContent=rename?'Rename folder':'Move to folder';
-    $('folderPick').classList.toggle('hidden',rename);
-    setLabel($('folderCreate'),rename?'Rename':'Create',rename?'check':'folderPlus');
-    $('folderName').setCustomValidity('');
-  }
-  $('bulkFolder').onclick=()=>{
-    if(!picked.size) return;
-    folderDialog('move');
-    const inFolder=entries.some(e=>picked.has(e.id)&&e.folder);
-    $('folderSub').textContent='Move '+plural(picked.size,'item','items')+' into a folder. They stay in All items too.';
-    folderButtons($('folderPick'),fileSelected);
-    $('folderNameLabel').textContent=folderNames().length?'Or make a new folder':'New folder';
+  function openFolderFor(ids){
+    folderIds=ids; folderDialog('move');
+    const list=entries.filter(e=>ids.includes(e.id)), cur=[...new Set(list.map(e=>e.folder).filter(Boolean))];
+    const arch=list.filter(e=>e.archived).length;
+    $('folderSub').textContent='Move '+plural(ids.length,'item','items')+' into a folder.'+(arch?' Archived items stay archived and show in the folder under Archived.':' They stay in All items too.');
+    folderButtons($('folderPick'),fileSelected,cur.length===1?cur[0]:null);
+    $('folderNameLabel').textContent=folderNames().length?'Or create a new folder':'Create a folder';
+    $('folderPickSec').classList.toggle('hidden',!folderNames().length);
     $('folderName').value=''; $('folderName').setCustomValidity('');
-    $('folderUnfile').classList.toggle('hidden',!inFolder);
+    $('folderUnfile').classList.toggle('hidden',!cur.length);
     $('folderDlg').showModal();
-  };
+  }
+  function folderDialog(){$('folderName').setCustomValidity('');}
+  $('bulkFolder').onclick=()=>{if(picked.size)openFolderFor([...picked]);};
   $('folderForm').addEventListener('submit',ev=>{
     ev.preventDefault();
     const name=$('folderName').value.trim().replace(/\s+/g,' ');
     if(!name){$('folderName').setCustomValidity('Name the folder.');$('folderName').reportValidity();return;}
     const existing=folderNames().find(f=>f.toLowerCase()===name.toLowerCase());
-    if(folderMode==='rename') renameFolder(name); else fileSelected(existing||name);
+    fileSelected(existing||name);
   });
   $('folderName').addEventListener('input',()=>$('folderName').setCustomValidity(''));
   $('folderUnfile').onclick=()=>fileSelected(null);
-  $('closeFolder').onclick=()=>$('folderDlg').close();
-  /* Rename or delete the folder you're looking at. Deleting a folder keeps its items. */
-  $('folderRename').onclick=()=>{
-    const old=folderOf(view); if(!old) return;
-    folderDialog('rename');
-    $('folderSub').textContent='Items keep their place. Renaming to an existing folder merges the two.';
-    $('folderNameLabel').textContent='Folder name'; $('folderName').value=old;
-    $('folderUnfile').classList.add('hidden'); $('folderDlg').showModal(); $('folderName').select();
-  };
-  async function renameFolder(name){
-    const old=folderOf(view); $('folderDlg').close();
-    if(!old||name===old) return;
-    const target=folderNames().find(f=>f.toLowerCase()===name.toLowerCase()&&f!==old)||name;
-    entries.forEach(e=>{if(e.folder===old)e.folder=target;});
-    const ok=await persist(); setView('folder:'+target); if(ok) toast('Folder renamed');
+  $('closeFolder').onclick=$('cancelFolder').onclick=()=>$('folderDlg').close();
+  /* Folder settings: rename, merge, or delete the folder you're looking at. */
+  function resetFolderDelete(){const b=$('fsetDelete');delete b.dataset.sure;setLabel(b,'Delete');}
+  function resetFolderMerge(){const b=$('fsetMerge');delete b.dataset.sure;b.classList.remove('sure');setLabel(b,'Merge');}
+  function populateFolderMerge(current){
+    const select=$('fsetMergeTarget'), button=$('fsetMerge'), targets=folderNames().filter(f=>f!==current);
+    select.textContent='';
+    const placeholder=document.createElement('option'); placeholder.value=''; placeholder.textContent=targets.length?'Choose a folder':'No other folders'; select.appendChild(placeholder);
+    targets.forEach(f=>{const option=document.createElement('option');option.value=f;option.textContent=f;select.appendChild(option);});
+    select.disabled=!targets.length; button.disabled=true; resetFolderMerge();
   }
-  $('folderDelete').onclick=async()=>{
-    const b=$('folderDelete'), f=folderOf(view); if(!f) return;
-    if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('danger');setLabel(b,'Delete “'+f+'”?');setTimeout(()=>{if(b.dataset.sure){delete b.dataset.sure;b.classList.remove('danger');setLabel(b,'Delete folder');}},4000);return;}
-    delete b.dataset.sure; b.classList.remove('danger'); setLabel(b,'Delete folder');
+  $('fsetMergeTarget').addEventListener('change',()=>{
+    resetFolderMerge(); $('fsetMerge').disabled=!$('fsetMergeTarget').value;
+  });
+  $('folderSettings').onclick=()=>{
+    const f=folderOf(view); if(!f) return;
+    const a=entries.filter(e=>e.folder===f&&!e.archived).length, z=entries.filter(e=>e.folder===f&&e.archived).length;
+    $('fsetName').value=f; $('fsetName').setCustomValidity('');
+    $('fsetInfo').textContent=[plural(a,'active item','active items'),...(z?[plural(z,'archived item','archived items')]:[])].join(' · ');
+    $('fsetDelInfo').textContent='Items remain in your vault; they are removed from this folder.';
+    resetFolderDelete(); populateFolderMerge(f); fsetDirty(); $('fset').showModal(); $('fsetName').select();
+  };
+  $('closeFset').onclick=$('cancelFset').onclick=()=>$('fset').close();
+  const fsetDirty=()=>{const v=$('fsetName').value.trim().replace(/\s+/g,' ');$('fsetSave').disabled=!v||v===folderOf(view);};
+  $('fsetName').addEventListener('input',()=>{$('fsetName').setCustomValidity('');fsetDirty();});
+  $('fsetForm').addEventListener('submit',ev=>{
+    ev.preventDefault();
+    const name=$('fsetName').value.trim().replace(/\s+/g,' ');
+    if(!name){$('fsetName').setCustomValidity('Name the folder.');$('fsetName').reportValidity();return;}
+    renameFolder(name);
+  });
+  async function renameFolder(name){
+    const old=folderOf(view);
+    if(!old||name===old){$('fset').close();return;}
+    if(folderNames().some(f=>f.toLowerCase()===name.toLowerCase()&&f!==old)){
+      $('fsetName').setCustomValidity('A folder with that name already exists. Choose it under Merge into folder instead.');
+      $('fsetName').reportValidity(); return;
+    }
+    $('fset').close();
+    entries.forEach(e=>{if(e.folder===old)e.folder=name;});
+    const ok=await persist(); setView('folder:'+name); if(ok) toast('Folder renamed');
+  }
+  $('fsetMerge').onclick=async()=>{
+    const b=$('fsetMerge'), source=folderOf(view), target=$('fsetMergeTarget').value;
+    if(!source||!target||!folderNames().includes(target)) return;
+    if(!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');setLabel(b,'Tap again');setTimeout(()=>{if(b.dataset.sure&&b.isConnected)resetFolderMerge();},4000);return;}
+    resetFolderMerge(); $('fset').close();
+    entries.forEach(e=>{if(e.folder===source)e.folder=target;});
+    const ok=await persist(); setView('folder:'+target); if(ok) toast('Folders merged');
+  };
+  $('fsetDelete').onclick=async()=>{
+    const b=$('fsetDelete'), f=folderOf(view); if(!f) return;
+    if(!b.dataset.sure){b.dataset.sure=1;setLabel(b,'Tap again');setTimeout(()=>{if(b.dataset.sure&&b.isConnected)resetFolderDelete();},4000);return;}
+    resetFolderDelete(); $('fset').close();
     entries.forEach(e=>{if(e.folder===f)delete e.folder;});
     const ok=await persist(); setView('all'); if(ok) toast('Folder deleted. Its items are still in All items.');
   };
   /* Phones: the Folders tab opens a list. */
   $('foldersBtnM').onclick=()=>{
+    const nf=folderNames().length; $('foldersSub').textContent=nf?plural(nf,'folder','folders'):'';
     folderButtons($('foldersList'),f=>{$('foldersSheet').close();setView('folder:'+f);},folderOf(view));
     if(!folderNames().length) $('foldersList').appendChild(el('p','hint','No folders yet. Choose Select, pick some items, then Folder.'));
     $('foldersSheet').showModal();
@@ -1033,6 +1194,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   /* ---------- notifications panel ---------- */
   function ago(t){const s=Math.round((Date.now()-t)/1000);if(s<45)return 'Just now';const m=Math.round(s/60);if(m<60)return m+' min ago';const h=Math.round(m/60);return h+(h===1?' hour ago':' hours ago');}
   function renderNotices(){
+    $('notifSub').textContent=notices.length?plural(notices.length,'notification','notifications')+' this session':'Problems from Firebase, the console and icons appear here.';
     const list=$('nlist'); list.textContent='';
     if(!notices.length){list.appendChild(el('li','nempty','No problems so far. Errors from Firebase, the console and icon links show up here.'));$('notifClear').disabled=true;return;}
     $('notifClear').disabled=false;
@@ -1071,7 +1233,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   const cell=v=>{v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\r\n]|^\s|\s$/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
   const uncell=v=>/^'[=+\-@\t\r]/.test(v)?v.slice(1):v;
   const norm=h=>h.toLowerCase().replace(/[^a-z0-9]/g,'');
-  const COLS=['type','name','username','password','notes','icon','color','folder','archived','primary',
+  const COLS=['type','name','username','password','notes','icon','color','folder','archived','primary','updated',
     ...TYPES.card.fields.map(f=>'card_'+f.k.toLowerCase()), ...TYPES.bank.fields.map(f=>'bank_'+f.k.toLowerCase())];
   const ALIAS={
     type:['type','kind','category','itemtype'],
@@ -1081,7 +1243,7 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     notes:['notes','note','extra','comments','comment','description'],
     url:['url','loginuri','website','uri','siteurl','web','href','loginurl'],
     icon:['icon','iconurl'], color:['color','colour','background'], folder:['folder','group','collection','vault'],
-    archived:['archived','archive'], primary:['primary','favorite','favourite'],
+    archived:['archived','archive'], primary:['primary','favorite','favourite'], updated:['updated','modified','lastmodified','revisiondate','lastused'],
     'card.holder':['cardholder','cardholdername','nameoncard','cardname'],
     'card.number':['cardnumber','number','ccnumber'],
     'card.exp':['cardexp','exp','expiry','expiration','expirydate','expirationdate'],
@@ -1128,8 +1290,10 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       let notes=get('notes');
       if(url&&!notes.includes(url)) notes=[notes,'Website: '+url].filter(Boolean).join('\n');
       const e={id:crypto.randomUUID(),type:t,subject:name,icon:normalizeIcon(get('icon'))||'',color:normalizeHex(get('color'))||'',notes};
+      const ts=Date.parse(get('updated')); e.updated=isFinite(ts)?ts:Date.now();
       if(/^(1|true|yes|y)$/i.test(get('archived'))) e.archived=true;
-      if(get('folder')) e.folder=get('folder').replace(/\s+/g,' ').slice(0,40);
+      if(get('folder')){const f=get('folder').replace(/\s+/g,' ').slice(0,40);e.folder=folderNames().find(x=>x.toLowerCase()===f.toLowerCase())||f;}
+      if(/^(1|true|yes|y)$/i.test(get('primary'))) e.primary=true;
       if(t==='login'){e.user=get('username');e.pass=get('password');}
       else if(t==='card'||t==='bank'){
         e.fields={};
@@ -1142,11 +1306,20 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
       if(known.has(key)){dupes++;return;}
       known.add(key); items.push(e);
     });
+    /* Icon, color and primary belong to a name: imported items take the look their name already has, items that share
+       a name in the file share the first look given, and each name keeps at most one primary. */
+    const looks=new Map();
+    entries.forEach(e=>{if((e.icon||e.color)&&!looks.has(gk(e)))looks.set(gk(e),{icon:e.icon||'',color:e.color||''});});
+    items.forEach(e=>{if((e.icon||e.color)&&!looks.has(gk(e)))looks.set(gk(e),{icon:e.icon,color:e.color});});
+    items.forEach(e=>{const l=looks.get(gk(e));e.icon=l?l.icon:'';e.color=l?l.color:'';});
+    const hasPrimary=new Set(entries.filter(e=>e.primary).map(gk));
+    items.forEach(e=>{if(!e.primary)return;const k=gk(e);if(hasPrimary.has(k))delete e.primary;else hasPrimary.add(k);});
     return {items,dupes,empty};
   }
   function plural(n,one,many){return n+' '+(n===1?one:many);}
   $('csvPick').onclick=()=>$('csvFile').click();
   $('csvFile').addEventListener('change',async()=>{
+    $('csvBox').classList.toggle('hidden',!$('csvFile').files[0]);
     const file=$('csvFile').files[0]; pending=[]; $('csvImport').classList.add('hidden');
     if(!file) return;
     $('csvName').textContent=file.name;
@@ -1156,24 +1329,30 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     pending=r.items;
     const byType=TYPE_ORDER.map(t=>[t,r.items.filter(e=>e.type===t).length]).filter(([,n])=>n).map(([t,n])=>plural(n,TYPES[t].noun,TYPES[t].plural.toLowerCase()));
     const skipped=[r.dupes?plural(r.dupes,'duplicate','duplicates')+' skipped':'',r.empty?plural(r.empty,'empty row','empty rows')+' skipped':''].filter(Boolean);
-    $('csvSummary').textContent=(pending.length?'Ready to import '+byType.join(', ')+'.':'Nothing new to import.')+(skipped.length?' '+skipped.join(', ')+'.':'');
+    const arch=pending.filter(e=>e.archived).length, fol=[...new Set(pending.map(e=>e.folder).filter(Boolean))];
+    const newFol=fol.filter(f=>!folderNames().includes(f));
+    const where=fol.length?' into '+(fol.length===1?'the folder '+fol[0]:fol.length+' folders')+(newFol.length?' ('+newFol.length+' new)':''):'';
+    $('csvSummary').textContent=(pending.length?'Ready to import '+byType.join(', ')+(arch?' ('+arch+' archived)':'')+where+'.':'Nothing new to import.')+(skipped.length?' '+skipped.join(', ')+'.':'');
     if(pending.length){setLabel($('csvImport'),'Import '+plural(pending.length,'item','items'));$('csvImport').classList.remove('hidden');}
   });
   $('csvImport').onclick=async()=>{
     if(!pending.length) return;
-    const n=pending.length, before=entries.length;
+    const n=pending.length, before=entries.length, backupLooks=entries.map(e=>[e.icon,e.color]);
+    /* a name that had no look picks up the one from the file */
+    pending.forEach(p=>{if(p.icon||p.color)entries.forEach(e=>{if(gk(e)===gk(p)&&!e.icon&&!e.color){e.icon=p.icon;e.color=p.color;}});});
     entries.push(...pending);
     const ok=await persist();
-    if(!ok){entries=entries.slice(0,before);render();return;}
-    pending=[]; $('csvFile').value=''; $('csvName').textContent=''; $('csvSummary').textContent=''; $('csvImport').classList.add('hidden');
+    if(!ok){entries=entries.slice(0,before);entries.forEach((e,i)=>{[e.icon,e.color]=backupLooks[i];});render();return;}
+    pending=[]; $('csvFile').value=''; $('csvName').textContent='No file chosen'; $('csvSummary').textContent=''; $('csvImport').classList.add('hidden');
     $('dbase').close(); render(); toast('Imported '+plural(n,'item','items'));
     notify('info','CSV import finished',plural(n,'item was','items were')+' added to your vault.');
   };
   $('csvExport').onclick=()=>{
     const rows=[COLS.join(',')];
-    entries.forEach(e=>{
+    /* stable order: type, then name, then archived last, so the file reads well in a spreadsheet */
+    [...entries].sort((a,b)=>TYPE_ORDER.indexOf(typeOf(a))-TYPE_ORDER.indexOf(typeOf(b))||byName(a.subject,b.subject)||(!!a.archived-!!b.archived)).forEach(e=>{
       const t=typeOf(e), F=e.fields||{};
-      const rec={type:t,name:e.subject,username:e.user||'',password:e.pass||'',notes:e.notes||'',icon:e.icon||'',color:e.color||'',archived:e.archived?'true':'',primary:e.primary?'true':'',folder:e.folder||''};
+      const rec={type:t,name:e.subject,username:e.user||'',password:e.pass||'',notes:e.notes||'',icon:e.icon||'',color:e.color||'',archived:e.archived?'true':'',primary:e.primary?'true':'',updated:e.updated?new Date(e.updated).toISOString():'',folder:e.folder||''};
       TYPES.card.fields.forEach(f=>rec['card_'+f.k.toLowerCase()]=t==='card'?F[f.k]||'':'');
       TYPES.bank.fields.forEach(f=>rec['bank_'+f.k.toLowerCase()]=t==='bank'?F[f.k]||'':'');
       rows.push(COLS.map(c=>cell(rec[c])).join(','));
@@ -1181,11 +1360,15 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
     const blob=new Blob(['\uFEFF'+rows.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
     const a=el('a'); a.href=URL.createObjectURL(blob); a.download='1key-export-'+new Date().toISOString().slice(0,10)+'.csv';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    toast('Exported '+plural(entries.length,'item','items'));
+    const a2=entries.filter(e=>e.archived).length, f2=folderNames().length;
+    toast('Exported '+plural(entries.length,'item','items')+(a2||f2?' (with '+[a2?a2+' archived':'',f2?plural(f2,'folder','folders'):''].filter(Boolean).join(' and ')+')':''));
   };
   /* Deleting everything needs the sentence typed exactly, so it can't happen by accident. */
   const WIPE='delete all of my accounts';
   $('wipePhrase').textContent=WIPE;
+  function wipeOpen(on){$('wipeBox').classList.toggle('hidden',!on);$('wipeStart').classList.toggle('hidden',on);$('wipeText').value='';$('wipeBtn').disabled=true;if(on)$('wipeText').focus();}
+  $('wipeStart').onclick=()=>wipeOpen(true);
+  $('wipeCancel').onclick=()=>{wipeOpen(false);$('wipeStart').focus();};
   $('wipeText').addEventListener('input',()=>{$('wipeBtn').disabled=$('wipeText').value.trim().toLowerCase()!==WIPE||!entries.length;});
   $('wipeBtn').onclick=async()=>{
     if($('wipeText').value.trim().toLowerCase()!==WIPE) return;
@@ -1199,9 +1382,11 @@ const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app)
   };
   function openDb(){
     const n=entries.length, a=entries.filter(e=>e.archived).length;
-    $('wipeInfo').textContent=n?'This deletes all '+plural(n,'item','items')+(a?', including '+a+' archived':'')+', from this device and Firebase. It can’t be undone, so export first if you might want them back.':'Your vault is already empty.';
+    $('dbSub').textContent=n?plural(n,'item','items')+(a?', '+a+' archived':'')+(folderNames().length?', '+plural(folderNames().length,'folder','folders'):''):'Your vault is empty.';
+    wipeOpen(false); $('wipeStart').disabled=!n; $('csvBox').classList.add('hidden');
+    $('wipeInfo').textContent=n?'Removes all '+plural(n,'item','items')+' from this device and Firebase. This can’t be undone, so export first.':'Your vault is already empty.';
     $('wipeText').value=''; $('wipeText').disabled=!n; $('wipeBtn').disabled=true;
-    $('csvSummary').textContent=''; $('csvName').textContent=''; $('csvImport').classList.add('hidden'); $('csvFile').value=''; pending=[];
+    $('csvSummary').textContent=''; $('csvName').textContent='No file chosen'; $('csvImport').classList.add('hidden'); $('csvFile').value=''; pending=[];
     $('csvExport').disabled=!n;
     $('dbase').showModal();
   }

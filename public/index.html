@@ -82,7 +82,6 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 textarea{min-height:88px;resize:vertical}
 .err{color:var(--danger);margin:var(--s3) 0 0;font-size:var(--fs-sm)}
 .err:empty{margin:0}
-.note{color:var(--faint);font-size:var(--fs-xs);margin:var(--s2) 0 0}
 
 /* brand */
 .brand{display:flex;align-items:center;gap:var(--s3);font-weight:700;font-size:18px;letter-spacing:-.02em}
@@ -255,10 +254,6 @@ dialog.modal{border:1px solid var(--line-2);border-radius:20px;background:var(--
 dialog.modal[open]{animation:pop .22s var(--ease)}
 dialog.modal::backdrop{background:rgba(8,8,10,.72)}
 @keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}}
-.dh{display:flex;align-items:center;justify-content:space-between;padding:var(--s5) var(--s5) 0 var(--s6)}
-.dh h3{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-strong);letter-spacing:var(--ls-title)}
-.db{padding:var(--s1) var(--s6) var(--s6)}
-.dlgbtns{display:flex;gap:var(--s2);justify-content:flex-end;margin-top:var(--s6)}
 .look{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:0 var(--s3)}
 .adorn{position:relative}
 .adorn input{padding-left:var(--s12)}
@@ -275,7 +270,6 @@ dialog.modal::backdrop{background:rgba(8,8,10,.72)}
 .xclear svg{width:14px;height:14px}
 @media (max-width:520px){.look{grid-template-columns:minmax(0,1fr) 158px;gap:0 var(--s3)}.adorn input{padding-left:var(--s12)}.preview,.adorn input[type=color]{left:6px}#f-color{padding-right:var(--s8)}}
 @media (max-width:380px){.look{grid-template-columns:1fr}}
-.note:empty{display:none}
 .passwrap input{font-family:var(--mono);padding-right:var(--s3)}
 .passwrap .suggest-ghost{font-family:var(--mono)}
 .genout{margin-top:var(--s4);background:var(--field);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s4);font:500 var(--fs-lg)/1.45 var(--mono);word-break:break-all;min-height:60px}
@@ -288,6 +282,15 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:var(--s3) var(--s4);border-radius:999px;font-size:var(--fs-sm);font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s,transform .2s var(--ease);z-index:50;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .tabbar{display:none}
+/* ---------- archived items ---------- */
+.tile.arch .ico{filter:saturate(.35)}
+
+/* compact dialogs: folder settings, item settings */
+.fitem.danger,.fitem.danger svg{color:var(--danger)}
+.fitem.danger.sure{background:rgba(255,107,94,.12)}
+.fitem .n{margin-left:auto}
+
+
 /* ---------- folders, shared look, suggestion ---------- */
 .nav-h{padding:var(--s2) var(--s3) var(--s1);font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
 .folderlist{display:flex;flex-direction:column;gap:2px;max-height:40vh;overflow:auto}
@@ -304,30 +307,14 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
 .fitem .n{color:var(--faint);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
 .inline{display:flex;gap:var(--s2)}
 .inline input{flex:1;min-width:0}
-.db>.hint{margin:0 0 var(--s3);color:var(--muted);font-size:var(--fs-sm)}
-.db>.hint:empty{display:none}
 .linkbtn{display:inline-flex;align-items:center;gap:var(--s2)}
 .linkbtn svg{width:15px;height:15px}
 .btn.sm svg{width:15px;height:15px}
-.fp-opt svg{flex:none}
-#folderDelete.danger{color:var(--danger);box-shadow:inset 0 0 0 1px rgba(255,107,94,.4)}
 
 /* ---------- filter ---------- */
 .head-acts{position:relative}
 .fcount{min-width:18px;height:18px;padding:0 var(--s1);border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:var(--fs-2xs);font-weight:var(--fw-strong);display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
 #filterBtn[aria-expanded="true"]{background:var(--raise)}
-.filterpop{position:absolute;right:0;top:calc(100% + var(--s2));z-index:8;width:320px;padding:var(--s4);border-radius:var(--r-lg);background:var(--side);border:1px solid var(--line-2);box-shadow:0 20px 48px rgba(0,0,0,.5);animation:pop .18s var(--ease)}
-.fp-sec+.fp-sec{margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line)}
-.fp-h{font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--s2)}
-.fp-opts{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.fp-opt{display:inline-flex;align-items:center;gap:var(--s2);height:var(--control-sm);padding:0 var(--s3);border:0;border-radius:999px;background:var(--raise);color:var(--muted);font-size:var(--fs-sm);font-weight:var(--fw-ui)}
-.fp-opt svg{width:14px;height:14px}
-.fp-opt:hover{color:var(--ink)}
-.fp-opt[aria-pressed="true"],.fp-opt[aria-checked="true"]{background:var(--ink);color:var(--bg)}
-.fp-checks{display:flex;flex-direction:column}
-.fp-check{display:flex;align-items:center;gap:var(--s3);margin:0;padding:var(--s2) 0;color:var(--ink);font-size:var(--fs-md);font-weight:400;cursor:pointer}
-.fp-check .n{margin-left:auto;color:var(--faint);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
-.fp-foot{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s4)}
 .fp-scrim{position:fixed;inset:0;z-index:7}
 .activef{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin:calc(var(--s2) * -1) 0 var(--s4)}
 .af{display:inline-flex;align-items:center;gap:var(--s1);height:28px;padding:0 var(--s1) 0 var(--s3);border-radius:999px;background:var(--raise);color:var(--ink);font-size:var(--fs-sm);border:0}
@@ -372,17 +359,6 @@ kbd{font:500 var(--fs-2xs)/1.4 var(--mono);color:var(--faint);border:1px solid v
 .nitem .nm2{font-size:var(--fs-xs);color:var(--faint);margin-top:var(--s1)}
 .nitem.unread{border-color:var(--line-2);background:var(--raise)}
 .nempty{color:var(--muted);padding:var(--s7) var(--s2);text-align:center}
-.dbsec{padding:var(--s4) 0;border-top:1px solid var(--line)}
-.dbsec:first-child{border-top:0;padding-top:var(--s2)}
-.dbsec h4{margin:0 0 var(--s1);font-size:var(--fs-md);font-weight:var(--fw-strong)}
-.dbsec .hint{margin:0 0 var(--s3);color:var(--muted);font-size:var(--fs-sm)}
-.dbsec .hint:empty{display:none}
-.dbsec label{margin-top:var(--s1)}
-.dbsec label strong{color:var(--ink);font-weight:var(--fw-strong)}
-.dbsec #wipeText{margin-bottom:var(--s3)}
-.dbsec.danger h4{color:var(--danger)}
-.dbrow{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s3)}
-.dbrow .hint{margin:0}
 .reveal{position:relative}
 .reveal input{padding-right:var(--s12)}
 .reveal .eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);z-index:3}
@@ -444,9 +420,6 @@ textarea.big{min-height:180px}
   .bulkbar .btn{padding:var(--s2) var(--s3)}
   .bulk-n{flex:1;margin:0 0 0 var(--s2);font-size:var(--fs-sm)}
   #bulkAll{display:none}
-  .filterpop{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;border-radius:24px 24px 0 0;border-width:1px 0 0;padding:var(--s5) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom,0px));animation:inUp .3s var(--ease)}
-  .fp-scrim{background:rgba(8,8,10,.55)}
-  .fp-foot .btn{flex:1;min-height:var(--control)}
   .crumb{flex-direction:column;align-items:flex-start;gap:0}
   .crumb h2{white-space:nowrap}
   .activef{margin:calc(var(--s2) * -1) 0 var(--s3)}
@@ -509,7 +482,6 @@ textarea.big{min-height:180px}
 
   dialog.modal{width:100%;max-width:none;max-height:calc(100dvh - 40px);margin:auto 0 0;border-radius:24px 24px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
   dialog.modal[open]{animation:inUp .32s var(--ease)}
-  .dlgbtns .btn{flex:1}
 
   /* floating tab bar */
   .tabbar{display:flex;position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 24px));align-items:center;justify-content:space-between;padding:var(--s2);border-radius:24px;background:rgba(36,37,42,.78);border:1px solid rgba(255,255,255,.07);backdrop-filter:saturate(1.6) blur(20px);-webkit-backdrop-filter:saturate(1.6) blur(20px);box-shadow:0 12px 32px rgba(0,0,0,.4)}
@@ -550,13 +522,194 @@ textarea.big{min-height:180px}
   .fitem{min-height:48px}
 }
 @media (max-width:520px){
-  .head-acts .btn{min-width:var(--control-sm);padding:0 var(--s2)}
-  .head-acts .btn span:not(.fcount){display:none}
+  .head-acts>.btn{min-width:var(--control-sm);padding:0 var(--s2)}
+  .head-acts>.btn span:not(.fcount){display:none}
 }
 @media (min-width:600px) and (max-width:860px){
   .sheet,dialog.modal{width:min(560px,100%);margin:auto auto 0;left:0;right:0}
-  .filterpop{width:min(560px,100%);margin:0 auto}
 }
+
+/* =====================================================================
+   Panels: every dialog, sheet and the filter panel share one structure
+   header (.dh: title, optional subtitle, close) · body (.db, scrolls) · footer (.df, actions)
+   Sections (.sec) split a body; .sec-acts holds a section's own buttons.
+   ===================================================================== */
+:root{--pad:var(--s6)}
+@media (max-width:860px){:root{--pad:var(--s5)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+dialog.modal{width:min(520px,calc(100% - var(--s6)));max-height:min(86vh,760px);padding:0;overflow:hidden}
+dialog.modal.compact{width:min(440px,calc(100% - var(--s6)))}
+dialog.modal[open]{display:flex;flex-direction:column}
+dialog.modal>form{display:flex;flex-direction:column;flex:1;min-height:0}
+.dh{display:flex;align-items:flex-start;gap:var(--s3);flex:none;padding:var(--s5) var(--s4) var(--s4) var(--pad)}
+.dh-t{flex:1;min-width:0}
+.dh h3{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-strong);line-height:1.35;letter-spacing:var(--ls-title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh-t p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.45}
+.dh-t p:empty{display:none}
+.dh>.icon{flex:none;margin:calc(var(--s1) * -1) 0 0}
+.db{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) var(--pad)}
+.db:has(+.df){padding-bottom:var(--s5)}
+.db>:first-child,.db>label:first-child{margin-top:0}
+.df{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:var(--s2);padding:var(--s4);border-top:1px solid var(--line)}
+.df .df-left{margin-right:auto}
+.sec{padding:var(--s5) 0;border-top:1px solid var(--line)}
+.sec:first-child{padding-top:0;border-top:0}
+.sec:last-child{padding-bottom:0}
+.sec.hidden+.sec{padding-top:0;border-top:0}
+.sec h4{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3);font-size:var(--fs-md);font-weight:var(--fw-strong)}
+.sec h4:has(+.hint){margin-bottom:var(--s1)}
+.sec.danger h4{color:var(--danger)}
+.sec-acts{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s4)}
+.sec-acts:not(:has(>:not(.hidden))){display:none}
+.hint,.note{display:block;margin:var(--s2) 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.5}
+.sec h4+.hint{margin:0 0 var(--s3)}
+.hint:empty,.note:empty{display:none}
+label{margin:var(--s4) 0 var(--s2)}
+.sec label strong{color:var(--ink);font-weight:var(--fw-strong)}
+.btn.danger-ghost{color:var(--danger)}
+/* lists of choices (folders, item settings) */
+.flist{display:flex;flex-direction:column;gap:2px;margin:0 calc(var(--s3) * -1)}
+.fitem{min-height:48px;padding:0 var(--s3)}
+.fitem .n{margin-left:auto}
+#isetList .fitem.danger{margin-top:var(--s2);border-top:1px solid var(--line);border-radius:0 0 var(--r-md) var(--r-md)}
+/* file picker row (database) */
+.filebox{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s3) var(--s3) var(--s4);border:1px dashed var(--line-2);border-radius:var(--r-md);background:var(--field)}
+.filebox-t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:var(--fs-sm);color:var(--muted)}
+.filebox-t strong{color:var(--ink);font-weight:var(--fw-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filebox-t span:empty{display:none}
+/* notifications list */
+.nlist{margin:0;max-height:none}
+/* the details sheet uses the same insets as dialogs */
+.ph{padding:var(--s5) var(--s4) var(--s4) var(--pad)}
+.pb{padding:0 var(--pad) var(--pad)}
+
+/* ---------- filter panel ---------- */
+.filterpop{position:absolute;right:0;top:calc(100% + var(--s2));z-index:8;width:380px;max-height:min(76vh,680px);display:flex;flex-direction:column;border-radius:20px;background:var(--side);border:1px solid var(--line-2);box-shadow:0 20px 48px rgba(0,0,0,.5);animation:pop .18s var(--ease)}
+.filterpop.hidden{display:none}
+.fp-scrim{position:fixed;inset:0;z-index:7}
+.chips2{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chip2{display:inline-flex;align-items:center;gap:var(--s2);height:var(--control-sm);padding:0 var(--s3);border:0;border-radius:999px;background:var(--raise);color:var(--muted);font-size:var(--fs-sm);font-weight:var(--fw-ui);max-width:100%}
+.chip2 svg{width:14px;height:14px;flex:none}
+.chip2 .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip2 .c{color:var(--faint);font-variant-numeric:tabular-nums}
+.chip2:hover{color:var(--ink)}
+.chip2[aria-pressed="true"],.chip2[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.chip2[aria-pressed="true"] .c,.chip2[aria-checked="true"] .c{color:inherit;opacity:.6}
+.chip2.zero:not([aria-pressed="true"]){opacity:.5}
+.checks{display:flex;flex-direction:column;margin:0 calc(var(--s2) * -1)}
+.check{display:flex;align-items:center;gap:var(--s3);min-height:40px;margin:0;padding:0 var(--s2);border-radius:var(--r-sm);color:var(--ink);font-size:var(--fs-md);font-weight:400;cursor:pointer}
+.check:hover{background:var(--raise)}
+.check svg{width:16px;height:16px;color:var(--muted);flex:none}
+.check .t{flex:1;min-width:0}
+.check .t small{display:block;color:var(--faint);font-size:var(--fs-xs)}
+.check .c{color:var(--faint);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+.check.zero{color:var(--muted)}
+.check input{flex:none}
+.sec h4 .mini{margin-left:auto}
+.fgroup{margin:var(--s3) var(--s2) var(--s1);font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.fgroup:first-child{margin-top:0}
+.types{margin:0 calc(var(--pad) * -1) var(--s1);padding:2px var(--pad)}
+#dlg .types.hidden+label{margin-top:0}
+.mini{display:inline-flex;padding:2px;border-radius:8px;background:var(--raise)}
+.mini button{border:0;background:none;color:var(--faint);font-size:var(--fs-xs);font-weight:var(--fw-ui);height:24px;padding:0 var(--s2);border-radius:6px}
+.mini button[aria-pressed="true"]{background:var(--line-2);color:var(--ink)}
+@media (max-width:860px){
+  dialog.modal,dialog.modal.compact{width:100%;max-width:none;max-height:calc(100dvh - var(--s10) - env(safe-area-inset-top,0px));margin:auto 0 0;border-radius:24px 24px 0 0;border-width:1px 0 0}
+  .df{padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom,0px))}
+  .df .btn{flex:1}
+  .df .df-left{margin-right:0}
+  .db:not(:has(+.df)){padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom,0px))}
+  .filterpop{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:calc(100dvh - var(--s10) - env(safe-area-inset-top,0px));border-radius:24px 24px 0 0;border-width:1px 0 0;animation:inUp .3s var(--ease)}
+  .fp-scrim{background:rgba(8,8,10,.55)}
+  .filebox{flex-wrap:wrap}
+}
+@media (min-width:600px) and (max-width:860px){
+  dialog.modal,dialog.modal.compact,.filterpop{width:min(560px,100%);margin:auto auto 0;left:0;right:0}
+}
+
+/* =====================================================================
+   Settings groups: a label, then a rounded group of rows. Every row is
+   [icon] [title + description] [control]; .stack rows hold a field.
+   Used by Folder settings, Database, Item settings, Move to folder,
+   Folders, Icon and color and Notifications.
+   ===================================================================== */
+.glabel{margin:var(--s6) 0 var(--s2);padding:0 var(--s1);font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.db>.glabel:first-child,.db>div:first-child>.glabel:first-child{margin-top:var(--s1)}
+#folderPickSec.hidden+.glabel{margin-top:var(--s1)}
+.group,.flist,.nlist{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel);overflow:hidden}
+.group.danger,.flist.danger{border-color:rgba(255,107,94,.28)}
+.flist:empty{display:none}
+.srow{display:flex;align-items:center;gap:var(--s3);min-height:56px;padding:var(--s2) var(--s4)}
+.srow+.srow,.fitem+.fitem,.nitem+.nitem{border-top:1px solid var(--line)}
+.srow.sub{background:var(--field)}
+.srow.stack{flex-direction:column;align-items:stretch;gap:0;padding:var(--s4)}
+.srow.stack>label:first-child{margin-top:0}
+.srow-i{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--raise);color:var(--muted)}
+.srow-i svg{width:18px;height:18px}
+.danger .srow-i{background:rgba(255,107,94,.12);color:var(--danger)}
+.srow-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.srow-t b{font-weight:var(--fw-strong);font-size:var(--fs-md);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow-t span{color:var(--muted);font-size:var(--fs-sm);line-height:1.45}
+.srow-t span:empty{display:none}
+.srow>.btn{flex:none}
+.srow>input{flex:1;min-width:0}
+.srow.stack>input{flex:none}
+.fset-merge select{flex:1;min-width:0}
+.srow-acts{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s3)}
+.srow .hint{margin-top:var(--s2)}
+/* choice rows (folders, item settings): whole row is the button */
+.fitem{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:56px;margin:0;padding:var(--s2) var(--s4);border:0;border-radius:0;background:transparent;color:var(--ink);font-size:var(--fs-md);font-weight:var(--fw-ui);text-align:left}
+.fitem>svg:first-child{flex:none;width:36px;height:36px;padding:9px;border-radius:10px;background:var(--raise);color:var(--muted)}
+.fitem:hover{background:var(--raise)}
+.fitem:hover>svg:first-child{background:var(--line-2)}
+.fitem[aria-current="true"]>svg:first-child{background:rgba(255,198,0,.14);color:var(--accent)}
+.fitem[aria-current="true"]::after{content:"";width:16px;height:16px;flex:none;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.fitem .fi-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fitem .n{margin-left:auto;color:var(--faint);font-size:var(--fs-sm);font-weight:400;font-variant-numeric:tabular-nums}
+.fitem.danger{color:var(--danger)}
+.fitem.danger>svg:first-child{background:rgba(255,107,94,.12);color:var(--danger)}
+.fitem.danger.sure{background:rgba(255,107,94,.1)}
+#isetList .fitem.danger{margin:0;border-top:0;border-radius:0}
+/* notifications as rows */
+.nitem{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border:0;border-radius:0;background:transparent}
+.nitem.unread{background:var(--raise)}
+.nempty{padding:var(--s8) var(--s4)}
+/* icon & color sits inside its group */
+.srow.stack .look{margin:0}
+.srow.stack .look label{margin-top:0}
+@media (max-width:860px){
+  .srow-acts .btn{flex:1}
+}
+/* narrow screens: a row's button moves under its text, lined up with it */
+@media (max-width:560px){
+  .srow:has(>.srow-i){flex-wrap:wrap;align-items:flex-start;row-gap:var(--s3)}
+  .srow:has(>.srow-i)>.srow-t{flex:1 1 calc(100% - 48px)}
+  .srow:has(>.srow-i)>.btn{margin-left:48px}
+  .srow:has(>.srow-i)>.srow-i{margin-top:2px}
+}
+
+/* =====================================================================
+   Finish: empty states, toast, navigation, placeholders, focus
+   ===================================================================== */
+.empty{display:flex;flex-direction:column;align-items:center;gap:0;padding:var(--s12) var(--s6);border:1px dashed var(--line-2);border-radius:var(--r-lg);text-align:center;color:var(--muted)}
+.empty-i{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--raise);color:var(--muted);margin-bottom:var(--s4)}
+.empty-i svg{width:22px;height:22px}
+.empty h3{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-strong);color:var(--ink)}
+.empty p{margin:var(--s1) auto 0;max-width:40ch;font-size:var(--fs-md);line-height:1.5}
+.empty .btn{margin-top:var(--s5)}
+.empty .btn+.btn{margin-top:var(--s2)}
+.grid.list .empty{border:0}
+.toast{display:flex;align-items:center;gap:var(--s2);background:var(--raise);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r-md);padding:var(--s3) var(--s4);font-weight:var(--fw-ui);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.toast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.nav{position:relative}
+.nav[aria-current="page"]{background:var(--raise);color:var(--ink)}
+.nav[aria-current="page"]::before{content:"";position:absolute;left:calc(var(--s2) * -1);top:var(--s2);bottom:var(--s2);width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.nav[aria-current="page"] svg{color:var(--accent)}
+input[type=password]::placeholder{font-family:var(--sans);letter-spacing:normal}
+.tile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.btn:focus-visible,.icon:focus-visible,.chip2:focus-visible,.fitem:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fitem:focus-visible{outline-offset:-2px}
+.btn:disabled,.btn[disabled]{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -650,15 +803,15 @@ textarea.big{min-height:180px}
         <div class="head">
           <div class="crumb"><h2 id="viewTitle">All items</h2><span id="count"></span></div>
           <div class="head-acts">
-            <button class="btn ghost sm hidden" type="button" id="folderRename" aria-label="Rename folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>Rename</span></button>
-            <button class="btn ghost sm hidden" type="button" id="folderDelete" aria-label="Delete folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M9.5 13h5"/></svg><span>Delete folder</span></button>
+            <button class="btn ghost sm hidden" type="button" id="folderSettings" aria-label="Folder settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
             <button class="btn ghost sm" type="button" id="filterBtn" aria-expanded="false" aria-controls="filterPop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filter</span><span class="fcount hidden" id="filterCount"></span></button>
-            <div class="filterpop hidden" id="filterPop" role="dialog" aria-label="Filter items">
-              <div class="fp-sec"><div class="fp-h">Type</div><div class="fp-opts" id="fpTypes"></div></div>
-              <div class="fp-sec"><div class="fp-h">Show only</div><div class="fp-checks" id="fpFlags"></div></div>
-              <div class="fp-sec hidden" id="fpFolderSection"><div class="fp-h">Include</div><div class="fp-checks" id="fpFolderOptions"></div></div>
-              <div class="fp-sec"><div class="fp-h">Sort</div><div class="fp-opts" id="fpSort"></div></div>
-              <div class="fp-foot"><button class="btn ghost sm" type="button" id="fpClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></svg><span>Clear all</span></button><button class="btn sm" type="button" id="fpDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Done</span></button></div>
+            <div class="filterpop hidden" id="filterPop" role="dialog" aria-labelledby="fpTitle">
+              <div class="dh"><div class="dh-t"><h3 id="fpTitle">Filters</h3><p id="fpSub"></p></div><button class="icon" type="button" id="fpClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+              <div class="db" id="fpBody"></div>
+              <div class="df">
+                <button class="btn ghost df-left" type="button" id="fpClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></svg><span>Clear all</span></button>
+                <button class="btn" type="button" id="fpDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Show items</span></button>
+              </div>
             </div>
             <button class="btn ghost sm" type="button" id="selectBtn" aria-pressed="false" aria-label="Select"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/></svg><span>Select</span></button>
           <div class="seg" role="group" aria-label="Layout">
@@ -687,6 +840,7 @@ textarea.big{min-height:180px}
     <button class="tab" type="button" id="foldersBtnM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></svg>Folders</button>
     <button class="tab" type="button" id="lockNowM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Lock</button>
   </nav>
+  <div class="fp-scrim hidden" id="fpScrim"></div>
   <div class="bulkbar hidden" id="bulkbar" role="toolbar" aria-label="Selected items">
     <span class="bulk-n" id="bulkCount" aria-live="polite">0 selected</span>
     <button class="btn ghost sm" type="button" id="bulkAll" aria-label="Select all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16 9.5"/></svg><span>Select all</span></button>
@@ -701,7 +855,7 @@ textarea.big{min-height:180px}
 
 <dialog class="modal" id="dlg" aria-labelledby="dlgTitle">
   <form id="entryForm" method="dialog" autocomplete="off">
-    <div class="dh"><h3 id="dlgTitle">Add login</h3><button class="icon" type="button" id="closeEntry" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="dh"><div class="dh-t"><h3 id="dlgTitle">Add login</h3><p id="dlgSub">Saved encrypted to your vault.</p></div><button class="icon" type="button" id="closeEntry" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="db">
       <div class="types" id="f-types" role="radiogroup" aria-label="Item type"></div>
       <label for="f-subject" id="f-subjectLabel">Name</label>
@@ -722,20 +876,20 @@ textarea.big{min-height:180px}
       <div class="fgrid" id="f-extra"></div>
       <label for="f-notes" id="f-notesLabel">Notes</label>
       <textarea id="f-notes" placeholder="Recovery codes, security questions, PINs"></textarea>
-      <div class="dlgbtns">
-        <button class="btn ghost" type="button" id="cancelEntry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Cancel</span></button>
-        <button class="btn" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Save</span></button>
       </div>
+    <div class="df">
+      <button class="btn ghost" type="button" id="cancelEntry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Cancel</span></button>
+      <button class="btn" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Save</span></button>
     </div>
   </form>
 </dialog>
 
 <dialog class="modal" id="lookDlg" aria-labelledby="lookTitle">
   <form id="lookForm" method="dialog" autocomplete="off">
-    <div class="dh"><h3 id="lookTitle">Icon and color</h3><button class="icon" type="button" id="closeLook" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="dh"><div class="dh-t"><h3 id="lookTitle">Icon and color</h3><p id="lookSub"></p></div><button class="icon" type="button" id="closeLook" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="db">
-      <p class="hint" id="lookSub"></p>
-      <div class="look">
+      <h4 class="glabel">Appearance</h4>
+      <div class="group"><div class="srow stack"><div class="look">
         <div class="fld">
           <label for="f-icon">Icon URL</label>
           <div class="adorn">
@@ -753,70 +907,140 @@ textarea.big{min-height:180px}
         </div>
       </div>
       <p class="note" id="f-iconNote" role="status"></p>
-      <div class="dlgbtns">
-        <button class="btn ghost" type="button" id="cancelLook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Cancel</span></button>
-        <button class="btn" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Save</span></button>
-      </div>
+      </div></div>
+    </div>
+    <div class="df">
+      <button class="btn ghost df-left" type="button" id="lookReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/></svg><span>Reset</span></button>
+      <button class="btn ghost" type="button" id="cancelLook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Cancel</span></button>
+      <button class="btn" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Save</span></button>
     </div>
   </form>
 </dialog>
 
-<dialog class="modal" id="folderDlg" aria-labelledby="folderTitle">
+<dialog class="modal compact" id="folderDlg" aria-labelledby="folderTitle">
   <form id="folderForm" method="dialog" autocomplete="off">
-    <div class="dh"><h3 id="folderTitle">Move to folder</h3><button class="icon" type="button" id="closeFolder" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="dh"><div class="dh-t"><h3 id="folderTitle">Move to folder</h3><p id="folderSub"></p></div><button class="icon" type="button" id="closeFolder" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="db">
-      <p class="hint" id="folderSub"></p>
-      <div class="flist" id="folderPick"></div>
-      <label for="folderName" id="folderNameLabel">New folder</label>
-      <div class="inline">
-        <input id="folderName" maxlength="40" placeholder="e.g. School">
-        <button class="btn" type="submit" id="folderCreate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M12 10.5v5M9.5 13h5"/></svg><span>Create</span></button>
+      <div id="folderPickSec">
+        <h4 class="glabel">Your folders</h4>
+        <div class="flist" id="folderPick"></div>
       </div>
-      <div class="dlgbtns"><button class="btn ghost" type="button" id="folderUnfile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M9.5 13h5"/></svg><span>Remove from folder</span></button></div>
+      <h4 class="glabel" id="folderNameLabel">New folder</h4>
+      <div class="group">
+        <div class="srow">
+          <label class="sr" for="folderName">Folder name</label>
+          <input id="folderName" maxlength="40" placeholder="Folder name, e.g. School">
+          <button class="btn sm" type="submit" id="folderCreate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M12 10.5v5M9.5 13h5"/></svg><span>Create</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="df">
+      <button class="btn ghost danger-ghost df-left" type="button" id="folderUnfile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M9.5 13h5"/></svg><span>Remove from folder</span></button>
+      <button class="btn ghost" type="button" id="cancelFolder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Cancel</span></button>
     </div>
   </form>
 </dialog>
 
-<dialog class="modal" id="foldersSheet" aria-labelledby="foldersTitle">
-  <div class="dh"><h3 id="foldersTitle">Folders</h3><button class="icon" type="button" id="closeFolders" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<dialog class="modal compact" id="fset" aria-labelledby="fsetTitle">
+  <form id="fsetForm" method="dialog" autocomplete="off">
+    <div class="dh"><div class="dh-t"><h3 id="fsetTitle">Folder settings</h3><p id="fsetInfo"></p></div><button class="icon" type="button" id="closeFset" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="db">
+      <h4 class="glabel">General</h4>
+      <div class="group">
+        <div class="srow stack">
+          <label for="fsetName">Rename folder</label>
+          <input id="fsetName" maxlength="40">
+        </div>
+        <div class="srow stack">
+          <label for="fsetMergeTarget">Merge into folder</label>
+          <div class="inline fset-merge">
+            <select id="fsetMergeTarget"><option value="">Choose a folder</option></select>
+            <button class="btn danger sm" type="button" id="fsetMerge"><span>Merge</span></button>
+          </div>
+          <p class="hint">Moves all items into the selected folder.</p>
+        </div>
+      </div>
+      <h4 class="glabel">Danger zone</h4>
+      <div class="group danger">
+        <div class="srow">
+          <span class="srow-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M9.5 13h5"/></svg></span>
+          <div class="srow-t"><b>Delete folder</b><span id="fsetDelInfo"></span></div>
+          <button class="btn danger sm" type="button" id="fsetDelete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>Delete</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="df">
+      <button class="btn ghost" type="button" id="cancelFset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Cancel</span></button>
+      <button class="btn" type="submit" id="fsetSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Save</span></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal compact" id="iset" aria-labelledby="isetTitle">
+  <div class="dh"><div class="dh-t"><h3 id="isetTitle">Settings</h3><p id="isetSub"></p></div><button class="icon" type="button" id="closeIset" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db">
+    <h4 class="glabel">Organize</h4>
+    <div class="flist" id="isetList"></div>
+    <h4 class="glabel">Danger zone</h4>
+    <div class="flist danger" id="isetDanger"></div>
+  </div>
+</dialog>
+
+<dialog class="modal compact" id="foldersSheet" aria-labelledby="foldersTitle">
+  <div class="dh"><div class="dh-t"><h3 id="foldersTitle">Folders</h3><p id="foldersSub"></p></div><button class="icon" type="button" id="closeFolders" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="db"><div class="flist" id="foldersList"></div></div>
 </dialog>
 
 <dialog class="modal" id="notif" aria-labelledby="notifTitle">
-  <div class="dh"><h3 id="notifTitle">Notifications</h3><button class="icon" type="button" id="closeNotif" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="db">
-    <ul class="nlist" id="nlist"></ul>
-    <div class="dlgbtns"><button class="btn ghost" type="button" id="notifClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></svg><span>Clear all</span></button><button class="btn" type="button" id="notifDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Done</span></button></div>
+  <div class="dh"><div class="dh-t"><h3 id="notifTitle">Notifications</h3><p id="notifSub"></p></div><button class="icon" type="button" id="closeNotif" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db"><ul class="nlist" id="nlist"></ul></div>
+  <div class="df">
+    <button class="btn ghost df-left" type="button" id="notifClear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></svg><span>Clear all</span></button>
+    <button class="btn" type="button" id="notifDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Done</span></button>
   </div>
 </dialog>
 
 <dialog class="modal" id="dbase" aria-labelledby="dbTitle">
-  <div class="dh"><h3 id="dbTitle">Database</h3><button class="icon" type="button" id="closeDb" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="dh"><div class="dh-t"><h3 id="dbTitle">Database</h3><p id="dbSub"></p></div><button class="icon" type="button" id="closeDb" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="db">
-    <section class="dbsec">
-      <h4>Import from CSV</h4>
-      <p class="hint">Works with exports from 1Key, Chrome, Bitwarden, 1Password and most password managers. Items you already have are skipped.</p>
-      <input type="file" id="csvFile" accept=".csv,text/csv" class="hidden">
-      <div class="dbrow"><button class="btn ghost sm" type="button" id="csvPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v4h14v-4"/></svg><span>Choose CSV file</span></button><span class="hint" id="csvName"></span></div>
-      <p class="hint" id="csvSummary" role="status"></p>
-      <button class="btn sm hidden" type="button" id="csvImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Import</span></button>
-    </section>
-    <section class="dbsec">
-      <h4>Export to CSV</h4>
-      <p class="hint">Downloads every item, archived ones included. The file isn’t encrypted, so anyone who opens it can read your passwords. Delete it when you’re done.</p>
-      <button class="btn ghost sm" type="button" id="csvExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 15v4h14v-4"/></svg><span>Export CSV</span></button>
-    </section>
-    <section class="dbsec danger">
-      <h4>Delete everything</h4>
-      <p class="hint" id="wipeInfo"></p>
-      <label for="wipeText">Type <strong id="wipePhrase"></strong> to confirm</label>
-      <input id="wipeText" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="btn danger sm" type="button" id="wipeBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>Delete all items</span></button>
-    </section>
+    <h4 class="glabel">Transfer</h4>
+    <div class="group">
+      <div class="srow">
+        <span class="srow-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v4h14v-4"/></svg></span>
+        <div class="srow-t"><b>Import from CSV</b><span>From 1Key, Chrome, Bitwarden, 1Password and most password managers. Items you already have are skipped.</span></div>
+        <input type="file" id="csvFile" accept=".csv,text/csv" class="hidden">
+        <button class="btn ghost sm" type="button" id="csvPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v4h14v-4"/></svg><span>Choose file</span></button>
+      </div>
+      <div class="srow sub hidden" id="csvBox">
+        <span class="srow-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM14 4v5h5M8.5 13h7M8.5 16.5h5"/></svg></span>
+        <div class="srow-t"><b id="csvName">No file chosen</b><span id="csvSummary" role="status"></span></div>
+        <button class="btn sm hidden" type="button" id="csvImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Import</span></button>
+      </div>
+      <div class="srow">
+        <span class="srow-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 15v4h14v-4"/></svg></span>
+        <div class="srow-t"><b>Export to CSV</b><span>Every item, archived ones included. The file isn’t encrypted, so delete it when you’re done.</span></div>
+        <button class="btn ghost sm" type="button" id="csvExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 15v4h14v-4"/></svg><span>Export</span></button>
+      </div>
+    </div>
+    <h4 class="glabel">Danger zone</h4>
+    <div class="group danger">
+      <div class="srow">
+        <span class="srow-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></span>
+        <div class="srow-t"><b>Delete all items</b><span id="wipeInfo"></span></div>
+        <button class="btn danger sm" type="button" id="wipeStart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>Delete all</span></button>
+      </div>
+      <div class="srow stack sub hidden" id="wipeBox">
+        <label for="wipeText">Type <strong id="wipePhrase"></strong> to confirm</label>
+        <input id="wipeText" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="srow-acts">
+          <button class="btn ghost sm" type="button" id="wipeCancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Cancel</span></button>
+          <button class="btn danger sm" type="button" id="wipeBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>Delete everything</span></button>
+        </div>
+      </div>
+    </div>
   </div>
 </dialog>
 
-<div class="fp-scrim hidden" id="fpScrim"></div>
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="app.js"></script>
 </body>
