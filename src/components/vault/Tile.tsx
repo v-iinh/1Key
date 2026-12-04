@@ -67,13 +67,13 @@ export function Tile({ group, onMenu }: { group: ItemGroup; onMenu: (at: { x: nu
         </span>
       </span>
       <span className="meta">
+        <span className="chip kind" title={TYPES[group.type].label}><Icon name={TYPES[group.type].icon} /></span>
+        {multiple && !inTrash && <span className="chip count"><Icon name="user" />{group.accts.length}</span>}
         {countdown && (
           <span className={countdown.urgent ? 'chip days urgent' : 'chip days'} title={trashTimeLeft(firstOut)} aria-label={trashTimeLeft(firstOut)}>
             <Icon name="clock" />{countdown.short}
           </span>
         )}
-        <span className="chip kind" title={TYPES[group.type].label}><Icon name={TYPES[group.type].icon} /></span>
-        {multiple && !inTrash && <span className="chip count"><Icon name="user" />{group.accts.length}</span>}
       </span>
       {!nameMatches && <span className="chip found">{matchLabel}</span>}
       <span className="chev"><Icon name="chev" /></span>
