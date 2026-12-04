@@ -24,7 +24,8 @@ export function DetailsSheet() {
     const sheet = ref.current;
     if (!sheet) return;
     if (!sheet.open) sheet.showModal();
-    sheet.querySelector<HTMLElement>('.close')?.focus();
+    if (window.matchMedia('(pointer: coarse)').matches) sheet.focus({ preventScroll: true });
+    else sheet.querySelector<HTMLElement>('.close')?.focus();
     return () => {
       if (sheet.open) sheet.close();
     };
@@ -57,7 +58,7 @@ export function DetailsSheet() {
     : '';
 
   return (
-    <dialog ref={ref} className={sheetClosing ? 'sheet closing' : 'sheet'} id="sheet" aria-labelledby="sheetTitle" onCancel={onCancel} onClick={onClick}>
+    <dialog ref={ref} className={sheetClosing ? 'sheet closing' : 'sheet'} id="sheet" tabIndex={-1} aria-labelledby="sheetTitle" onCancel={onCancel} onClick={onClick}>
       {group && (
         <>
           <div className="ph" {...paintProps(look.colors)}>
