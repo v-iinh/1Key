@@ -69,7 +69,7 @@ textarea{min-height:88px;resize:vertical}
 .err:empty{margin:0}
 
 /* brand */
-.brand{display:flex;align-items:center;gap:var(--s3);justify-content:center;font-weight:700;font-size:18px;letter-spacing:-.02em}
+.brand{display:flex;align-items:center;gap:var(--s3);justify-content:flex-start;font-weight:700;font-size:18px;letter-spacing:-.02em}
 .mark{width:30px;height:30px;display:block}
 
 /* sign in + lock */
