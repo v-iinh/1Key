@@ -4,17 +4,32 @@ import type { IconName } from '../components/common/icons';
  * The vault's item model. Every item has a type; items saved before types existed count as logins.
  * Logins keep user/pass on the item itself; every other type keeps its values in `fields`.
  */
-export type ItemType = 'login' | 'card' | 'bank' | 'note';
+export type ItemType = 'login' | 'card' | 'bank' | 'id' | 'member' | 'server' | 'api' | 'codes' | 'phrase' | 'note';
 
 /** An extra labelled value you add to any item (a security question, a PIN, a recovery email…). */
+/**
+ * A custom field's kind, when it changes how the value is entered, shown or used. Plain fields have no kind.
+ * - expiry: MM/YY; feeds Expired / Expiring soon and notifications
+ * - renews: a date (YYYY-MM-DD), optionally repeating; feeds Renews soon and notifications
+ * - totp: a two-factor setup key; shows the live 6-digit code
+ * - url: a web address with an Open button
+ * - question: a security question (shown) and its answer (hidden)
+ * - pin: digits only, number keypad, hidden by default
+ * - multiline: a text area, shown with the full width
+ */
+export type CustomKind = 'expiry' | 'renews' | 'totp' | 'url' | 'question' | 'pin' | 'multiline';
+
 export interface CustomField {
   id: string;
   label: string;
   value: string;
   /** shown as dots until revealed, and wiped from the clipboard after copying */
   hidden?: boolean;
-  /** "expiry": an MM/YY date that the Expired / Expiring soon filters and notifications use */
-  kind?: 'expiry';
+  kind?: CustomKind;
+  /** kind "question": the question itself (the answer is the value) */
+  question?: string;
+  /** kind "renews": roll the date forward after it passes */
+  repeat?: 'monthly' | 'yearly';
 }
 
 export interface VaultItem {
@@ -75,6 +90,48 @@ export function endOfMonth(mmYY: string): Date | null {
   return new Date(2000 + Number(m[2]), Number(m[1]), 0, 23, 59, 59);
 }
 
+/** The end of a YYYY-MM-DD day, or null. */
+export function endOfDay(isoDate: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59) : null;
+}
+
+/** Days before a renewal date that it counts as "Renews soon". */
+export const RENEWS_SOON_DAYS = 30;
+
+/**
+ * The next renewal for a "renews" field: the date itself, or for a repeating one, the first repeat that hasn't
+ * passed yet.
+ */
+export function nextRenewal(field: CustomField, now = Date.now()): Date | null {
+  const start = endOfDay(field.value);
+  if (!start || field.kind !== 'renews') return null;
+  if (!field.repeat || start.getTime() >= now) return start;
+  const next = new Date(start);
+  const day = start.getDate();
+  while (next.getTime() < now) {
+    if (field.repeat === 'yearly') next.setFullYear(next.getFullYear() + 1);
+    else {
+      next.setDate(1);
+      next.setMonth(next.getMonth() + 1);
+      // the 31st renews on the last day of shorter months
+      next.setDate(Math.min(day, new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()));
+    }
+  }
+  return next;
+}
+
+/** The soonest upcoming renewal on an item, if any field renews within RENEWS_SOON_DAYS. */
+export function renewsSoon(item: VaultItem, now = Date.now()): { field: CustomField; date: Date } | null {
+  let best: { field: CustomField; date: Date } | null = null;
+  for (const field of item.custom ?? []) {
+    const date = nextRenewal(field, now);
+    if (!date || date.getTime() < now || date.getTime() - now > RENEWS_SOON_DAYS * DAY_MS) continue;
+    if (!best || date < best.date) best = { field, date };
+  }
+  return best;
+}
+
 /** A custom field holding an expiry date: added as "Expires", or imported with a label like "Expiry". */
 export function isExpiryField(field: CustomField): boolean {
   return field.kind === 'expiry' || (/^(expires?|expiry|expiration|expiration date|valid until)$/i.test(field.label.trim()) && !!endOfMonth(field.value));
@@ -84,6 +141,7 @@ export function isExpiryField(field: CustomField): boolean {
 export function itemExpiry(item: VaultItem): Date | null {
   const dates = [
     typeOf(item) === 'card' ? endOfMonth(item.fields?.exp ?? '') : null,
+    typeOf(item) === 'id' || typeOf(item) === 'member' ? endOfDay(item.fields?.expires ?? '') : null,
     ...(item.custom ?? []).filter(isExpiryField).map(f => endOfMonth(f.value)),
   ].filter((d): d is Date => !!d);
   return dates.length ? new Date(Math.min(...dates.map(d => d.getTime()))) : null;
@@ -98,8 +156,9 @@ export function expiryStatus(item: VaultItem, now = Date.now()): ExpiryStatus {
   return end - now < EXPIRING_SOON_DAYS * DAY_MS ? 'soon' : null;
 }
 
-export type FormatKey = 'card' | 'exp' | 'ssn' | 'd4' | 'd8' | 'd9' | 'd17';
-export type MaskKey = 'last4' | 'ssn';
+export type FormatKey = 'card' | 'exp' | 'ssn' | 'd4' | 'd5' | 'd8' | 'd9' | 'd12' | 'd17';
+/** last4: dots then the last four digits; tail4: dots then the last four characters (letters allowed) */
+export type MaskKey = 'last4' | 'tail4' | 'ssn';
 
 export interface FieldDef {
   k: string;
@@ -122,7 +181,9 @@ export interface FieldDef {
   upper?: boolean;
   copy?: 'digits';
   multi?: boolean;
-  input?: 'text' | 'date';
+  input?: 'text' | 'date' | 'tel' | 'url';
+  /** a line under the field in the form, worked out from what's typed (a word count, say) */
+  help?: (value: string) => string;
 }
 
 export interface TypeDef {
@@ -166,6 +227,74 @@ export const TYPES: Record<ItemType, TypeDef> = {
       { k: 'swift', label: 'SWIFT or IBAN', mono: true, upper: true },
     ],
   },
+  id: {
+    label: 'ID document', plural: 'ID documents', short: 'IDs', noun: 'ID document', icon: 'idcard',
+    nameLabel: 'Name', namePh: 'e.g. Passport', notesPh: 'Where the original is kept, renewal steps',
+    fields: [
+      { k: 'docType', pair: true, label: 'Document', choices: ['Passport', 'Driver’s license', 'National ID', 'Residence permit', 'Other'], half: true },
+      { k: 'country', pair: true, label: 'Issuing country', half: true },
+      { k: 'holder', label: 'Full name' },
+      { k: 'number', label: 'Document number', mono: true, mask: 'tail4', upper: true },
+      { k: 'issued', pair: true, label: 'Issued', input: 'date', half: true },
+      { k: 'expires', pair: true, label: 'Expires', input: 'date', half: true },
+      { k: 'dob', pair: true, label: 'Date of birth', input: 'date', half: true },
+    ],
+  },
+  member: {
+    label: 'Membership', plural: 'Memberships', short: 'Members', noun: 'membership', icon: 'member',
+    nameLabel: 'Name', namePh: 'e.g. Blue Shield health', notesPh: 'What it covers, how to claim',
+    fields: [
+      { k: 'kind', pair: true, label: 'Kind', choices: ['Insurance', 'Health', 'Loyalty', 'Club', 'Other'], half: true },
+      { k: 'provider', pair: true, label: 'Provider', half: true },
+      { k: 'holder', label: 'Member name' },
+      { k: 'number', label: 'Member or policy number', mono: true, upper: true },
+      { k: 'group', pair: true, label: 'Group number', mono: true, upper: true, half: true },
+      { k: 'expires', pair: true, label: 'Valid until', input: 'date', half: true },
+      { k: 'phone', label: 'Provider phone', input: 'tel', ph: '+1 800 555 0100' },
+    ],
+  },
+  api: {
+    label: 'API credential', plural: 'API credentials', short: 'API keys', noun: 'API credential', icon: 'api',
+    nameLabel: 'Service', namePh: 'e.g. Stripe', notesPh: 'Scopes, who issued it, when to rotate',
+    fields: [
+      { k: 'env', pair: true, label: 'Environment', choices: ['Production', 'Staging', 'Development', 'Test'], half: true },
+      { k: 'prefix', pair: true, label: 'Variable prefix', mono: true, upper: true, half: true, ph: 'STRIPE',
+        help: v => (v ? `Copies as ${envName(v)}_API_KEY=… and ${envName(v)}_SECRET=…` : 'Used for “Copy as .env”. Leave empty to use the service name.') },
+      { k: 'key', label: 'API key', mono: true, secret: true },
+      { k: 'secret', label: 'Secret', mono: true, secret: true },
+      { k: 'endpoint', label: 'Base URL', mono: true, input: 'url', ph: 'https://api.example.com' },
+    ],
+  },
+  phrase: {
+    label: 'Recovery phrase', plural: 'Recovery phrases', short: 'Phrases', noun: 'recovery phrase', icon: 'phrase',
+    nameLabel: 'Name', namePh: 'e.g. Hardware wallet', notesPh: 'Where the paper backup is kept',
+    fields: [
+      { k: 'wallet', label: 'Wallet or app' },
+      { k: 'words', label: 'Words', mono: true, secret: true, multi: true, ph: 'Type or paste the words, separated by spaces',
+        help: v => phraseHelp(phraseWordsOf(v)) },
+      { k: 'passphrase', label: 'Extra passphrase', mono: true, secret: true, ph: 'Only if you set one (“25th word”)' },
+    ],
+  },
+  server: {
+    label: 'Server', plural: 'Servers', noun: 'server', icon: 'server',
+    nameLabel: 'Name', namePh: 'e.g. Home NAS', notesPh: 'What runs here, how to restart it',
+    fields: [
+      { k: 'host', label: 'Host', mono: true, ph: 'example.com or 203.0.113.4' },
+      { k: 'port', pair: true, label: 'Port', mono: true, fmt: 'd5', num: true, ph: '22', half: true },
+      { k: 'protocol', pair: true, label: 'Protocol', choices: ['SSH', 'SFTP', 'RDP', 'Other'], half: true },
+      { k: 'user', label: 'Username' },
+      { k: 'pass', label: 'Password', mono: true, secret: true },
+      { k: 'key', label: 'Private key', mono: true, secret: true, multi: true, ph: '-----BEGIN OPENSSH PRIVATE KEY-----' },
+    ],
+  },
+  codes: {
+    label: 'Recovery codes', plural: 'Recovery codes', short: 'Codes', noun: 'set of recovery codes', icon: 'codes',
+    nameLabel: 'Name', namePh: 'e.g. GitHub', notesPh: 'When they were made, where else they’re kept',
+    fields: [
+      { k: 'account', label: 'For account', ph: 'The username or email they belong to' },
+      { k: 'codes', label: 'Codes', mono: true, multi: true, ph: 'Paste them: one per line, or separated by spaces or commas' },
+    ],
+  },
   note: {
     label: 'Secure note', plural: 'Secure notes', short: 'Notes', noun: 'secure note', icon: 'note',
     nameLabel: 'Title', namePh: 'e.g. Wi-Fi and alarm codes', notesPh: 'Write anything you want kept private',
@@ -173,7 +302,7 @@ export const TYPES: Record<ItemType, TypeDef> = {
   },
 };
 
-export const TYPE_ORDER: ItemType[] = ['login', 'card', 'bank', 'note'];
+export const TYPE_ORDER: ItemType[] = ['login', 'card', 'bank', 'id', 'member', 'server', 'api', 'codes', 'phrase', 'note'];
 
 export function typeOf(item: VaultItem): ItemType {
   return item.type && item.type in TYPES ? (item.type as ItemType) : 'login';
@@ -218,18 +347,20 @@ export const FORMATS: Record<FormatKey, (value: string) => string> = {
     return [d.slice(0, 3), d.slice(3, 5), d.slice(5)].filter(Boolean).join('-');
   },
   d4: value => digits(value).slice(0, 4),
+  d5: value => digits(value).slice(0, 5),
   d8: value => digits(value).slice(0, 8),
+  d12: value => digits(value).slice(0, 12),
   d9: value => digits(value).slice(0, 9),
   d17: value => digits(value).slice(0, 17),
 };
 
 const DOTS = '\u2022\u2022\u2022\u2022';
 
-/** "April 12, 1990" for yyyy-mm-dd values. */
+/** "Apr 12, 1990" for yyyy-mm-dd values. */
 export function formatDate(value: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
   if (!m) return value;
-  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 /** One line that tells items apart: shown under a name and in accordion headers. */
@@ -244,6 +375,29 @@ export function summary(item: VaultItem): string {
       const end = last4(fieldValue(item, 'account'));
       return [fieldValue(item, 'acctType'), end ? `${DOTS} ${end}` : ''].filter(Boolean).join(' ') || fieldValue(item, 'holder') || 'Bank account';
     }
+    case 'id': {
+      const end = fieldValue(item, 'number').slice(-4);
+      return [fieldValue(item, 'docType'), end ? `${DOTS} ${end}` : ''].filter(Boolean).join(' ') || fieldValue(item, 'holder') || 'ID document';
+    }
+    case 'member': {
+      const end = fieldValue(item, 'number').slice(-4);
+      return [fieldValue(item, 'provider') || fieldValue(item, 'kind'), end ? `${DOTS} ${end}` : ''].filter(Boolean).join(' ') || 'Membership';
+    }
+    case 'api':
+      return [fieldValue(item, 'env'), hostOfUrl(fieldValue(item, 'endpoint'))].filter(Boolean).join(' · ') || 'API credential';
+    case 'phrase': {
+      const n = phraseWords(item).length;
+      return n ? `${n} words` : 'Recovery phrase';
+    }
+    case 'server': {
+      const host = fieldValue(item, 'host');
+      const user = fieldValue(item, 'user');
+      return host ? (user ? `${user}@${host}` : host) : 'Server';
+    }
+    case 'codes': {
+      const { total, left } = recoveryCodeCounts(item);
+      return total ? `${left} of ${total} left` : 'Recovery codes';
+    }
     case 'note':
       return 'Secure note';
     default:
@@ -257,9 +411,101 @@ export function maskedCardNumber(item: VaultItem): string {
   return end ? `${DOTS} ${DOTS} ${DOTS} ${end}` : DOTS;
 }
 
+/* ---------- recovery codes ---------- */
+
+/** The codes in a "codes" item: one per line, or separated by commas, semicolons or (on one line) spaces. */
+export function recoveryCodes(item: VaultItem): string[] {
+  const text = fieldValue(item, 'codes').trim();
+  if (!text) return [];
+  const parts = /[\n,;]/.test(text) ? text.split(/[\n,;]+/) : text.split(/\s+/);
+  return [...new Set(parts.map(c => c.trim()).filter(Boolean))];
+}
+
+/** Codes you've marked as used (kept in fields.used, one per line). */
+export function usedRecoveryCodes(item: VaultItem): Set<string> {
+  return new Set(fieldValue(item, 'used').split('\n').map(c => c.trim()).filter(Boolean));
+}
+
+export function recoveryCodeCounts(item: VaultItem): { total: number; left: number } {
+  const codes = recoveryCodes(item);
+  const used = usedRecoveryCodes(item);
+  return { total: codes.length, left: codes.filter(c => !used.has(c)).length };
+}
+
+/** Recovery codes count as "running low" at this many or fewer. */
+export const CODES_LOW = 2;
+
+/* ---------- servers ---------- */
+
+/** `ssh -p 2222 me@host`, or null when there's no host. Only for SSH and SFTP (or no protocol set). */
+export function sshCommand(item: VaultItem): string | null {
+  const host = fieldValue(item, 'host').trim();
+  const protocol = fieldValue(item, 'protocol');
+  if (!host || (protocol && protocol !== 'SSH' && protocol !== 'SFTP')) return null;
+  const user = fieldValue(item, 'user').trim();
+  const port = fieldValue(item, 'port').trim();
+  const tool = protocol === 'SFTP' ? 'sftp' : 'ssh';
+  const portFlag = port && port !== '22' ? (tool === 'sftp' ? ` -P ${port}` : ` -p ${port}`) : '';
+  return `${tool}${portFlag} ${user ? `${user}@` : ''}${host}`;
+}
+
+/* ---------- recovery phrases ---------- */
+
+/** Word counts wallets use (BIP-39: 12–24; Monero and some others use 25). */
+const PHRASE_LENGTHS = [12, 15, 18, 21, 24, 25];
+
+export function phraseWordsOf(text: string): string[] {
+  return text.trim().split(/[\s,]+/).map(w => w.trim().toLowerCase()).filter(Boolean);
+}
+
+export function phraseWords(item: VaultItem): string[] {
+  return phraseWordsOf(fieldValue(item, 'words'));
+}
+
+/** "24 words", or a gentle warning when the count is unusual. */
+export function phraseHelp(words: string[]): string {
+  if (!words.length) return 'Most wallets use 12 or 24 words. Order matters.';
+  const count = `${words.length} ${words.length === 1 ? 'word' : 'words'}`;
+  return PHRASE_LENGTHS.includes(words.length) ? count : `${count}. Recovery phrases usually have 12, 15, 18, 21 or 24 words; check none are missing.`;
+}
+
+export const isUsualPhraseLength = (n: number) => PHRASE_LENGTHS.includes(n);
+
+/* ---------- API credentials ---------- */
+
+/** "Stripe live" -> "STRIPE_LIVE": a name usable as an environment variable prefix. */
+export function envName(text: string): string {
+  const name = text.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  return /^[0-9]/.test(name) ? `_${name}` : name || 'API';
+}
+
+/** The .env lines for an API credential (only for values it has). */
+export function envLines(item: VaultItem): { name: string; value: string }[] {
+  const prefix = envName(fieldValue(item, 'prefix') || item.subject);
+  return [
+    { name: `${prefix}_API_KEY`, value: fieldValue(item, 'key') },
+    { name: `${prefix}_SECRET`, value: fieldValue(item, 'secret') },
+    { name: `${prefix}_BASE_URL`, value: fieldValue(item, 'endpoint') },
+  ].filter(l => l.value);
+}
+
+/** A value as it can sit in a .env file (quoted when it has spaces or special characters). */
+export const envValue = (v: string) => (/^[A-Za-z0-9_./:@+-]*$/.test(v) ? v : `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`);
+
+function hostOfUrl(url: string): string {
+  try {
+    return url ? new URL(url).hostname.replace(/^www\./, '') : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Whether a login's username is an email address (the details then say "Email"). */
+export const looksLikeEmail = (value: string | undefined) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((value ?? '').trim());
+
 /** Custom fields that have something in them. */
 export function filledCustomFields(item: VaultItem): CustomField[] {
-  return (item.custom ?? []).filter(f => f.label.trim() || f.value.trim());
+  return (item.custom ?? []).filter(f => f.value.trim() || (f.kind === 'question' && (f.question ?? '').trim()));
 }
 
 /**
@@ -275,7 +521,15 @@ export function itemIdentity(item: VaultItem): string {
 export function searchText(item: VaultItem): string {
   return [
     item.subject, item.user, item.notes, fieldValue(item, 'holder'), fieldValue(item, 'acctType'),
+    fieldValue(item, 'docType'), fieldValue(item, 'country'), fieldValue(item, 'host'), fieldValue(item, 'user'), fieldValue(item, 'account'),
+    typeOf(item) === 'member' ? `${fieldValue(item, 'provider')} ${fieldValue(item, 'kind')}` : '',
+    typeOf(item) === 'api' ? `${fieldValue(item, 'env')} ${fieldValue(item, 'endpoint')}` : '',
+    fieldValue(item, 'wallet'),
     typeOf(item) === 'card' ? cardBrand(fieldValue(item, 'number')) : '',
-    ...(item.custom ?? []).flatMap(f => (f.hidden ? [f.label] : [f.label, f.value])),
+    ...(item.custom ?? []).flatMap(f => {
+      if (f.kind === 'question') return [f.label, f.question ?? ''];
+      if (f.hidden || f.kind === 'totp' || f.kind === 'pin') return [f.label];
+      return [f.label, f.value];
+    }),
   ].join(' ').toLowerCase();
 }

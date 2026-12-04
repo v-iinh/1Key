@@ -1,5 +1,5 @@
 import type { IconName } from '../components/common/icons';
-import { EXPIRING_SOON_DAYS, expiryStatus, groupKey, searchText, summary, typeOf, type ItemType, type VaultItem } from './items';
+import { EXPIRING_SOON_DAYS, expiryStatus, groupKey, RENEWS_SOON_DAYS, renewsSoon, searchText, summary, typeOf, type ItemType, type VaultItem } from './items';
 import { byName } from './text';
 
 /* ---------- pages ---------- */
@@ -24,7 +24,7 @@ export function folderStats(entries: VaultItem[], folder: string) {
 
 /* ---------- filter state ---------- */
 
-export type FlagKey = 'archived' | 'expired' | 'expiring' | 'nouser' | 'notes' | 'noicon' | 'multi';
+export type FlagKey = 'archived' | 'expired' | 'expiring' | 'renewing' | 'nouser' | 'notes' | 'noicon' | 'multi';
 export type SortKey = 'az' | 'za' | 'most';
 export type MatchMode = 'all' | 'any';
 
@@ -49,7 +49,7 @@ export function toggled<T>(set: ReadonlySet<T>, value: T, on = !set.has(value)):
 
 export interface FlagDef {
   k: FlagKey;
-  group: 'Status' | 'Expiry' | 'Details';
+  group: 'Status' | 'Dates' | 'Details';
   label: string;
   hint?: string;
   /** only shown on a folder's page */
@@ -58,8 +58,9 @@ export interface FlagDef {
 
 export const FLAGS: FlagDef[] = [
   { k: 'archived', group: 'Status', label: 'Archived', hint: 'Archived items in this folder', folderOnly: true },
-  { k: 'expired', group: 'Expiry', label: 'Expired', hint: 'A card, or an item with an Expires field' },
-  { k: 'expiring', group: 'Expiry', label: 'Expiring soon', hint: `Within the next ${EXPIRING_SOON_DAYS} days` },
+  { k: 'expired', group: 'Dates', label: 'Expired', hint: 'Cards, ID documents, or an Expires field' },
+  { k: 'expiring', group: 'Dates', label: 'Expiring soon', hint: `Within the next ${EXPIRING_SOON_DAYS} days` },
+  { k: 'renewing', group: 'Dates', label: 'Renews soon', hint: `A Renews date in the next ${RENEWS_SOON_DAYS} days` },
   { k: 'nouser', group: 'Details', label: 'No username' },
   { k: 'notes', group: 'Details', label: 'Has notes' },
   { k: 'noicon', group: 'Details', label: 'No icon' },
@@ -86,6 +87,7 @@ export function buildFlagTests(entries: VaultItem[]): Record<FlagKey, (item: Vau
     archived: e => !!e.archived,
     expired: e => expiryStatus(e) === 'expired',
     expiring: e => expiryStatus(e) === 'soon',
+    renewing: e => !!renewsSoon(e),
     nouser: e => typeOf(e) === 'login' && !e.user,
     notes: e => !!(e.notes ?? '').trim(),
     noicon: e => !groupsWithIcon.has(groupKey(e)),

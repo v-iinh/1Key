@@ -3,6 +3,7 @@ import { useBodyClass } from '../../hooks/useBodyClass';
 import { useIdleLock } from '../../hooks/useIdleLock';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { useVaultActions } from '../../hooks/useVaultActions';
+import { folderOf } from '../../lib/filters';
 import { TRASH_DAYS } from '../../lib/items';
 import { useVaultUI } from '../../state/vaultUI';
 import { DetailsSheet } from '../details/DetailsSheet';
@@ -58,7 +59,14 @@ export function VaultScreen() {
         <Sidebar />
         <div className="main">
           <TopBar searchRef={searchRef} />
-          <div className="scroll">
+          <div className="scroll" onContextMenu={e => {
+            // On a folder's page, right-clicking empty space opens the folder's settings (tiles have their own menu;
+            // text fields keep the browser's menu for copy and paste).
+            if (!folderOf(ui.view) || !matchMedia(DESKTOP).matches) return;
+            if ((e.target as Element).closest('.tile, .ctxmenu, input, textarea, select, [contenteditable]')) return;
+            e.preventDefault();
+            ui.openDialog({ kind: 'folderSettings' });
+          }}>
             <div className="inner">
               <ViewHeader />
               {ui.view === 'trash' && ui.trash.length > 0 && (

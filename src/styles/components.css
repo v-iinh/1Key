@@ -19,7 +19,7 @@
 /* ---------- multi-line fields (notes): buttons beside the label, text gets the full width ---------- */
 .row.multi .k{display:flex;align-items:center;gap:var(--s2);min-height:var(--control-sm);margin-bottom:var(--s1)}
 .row.multi .k>span:first-child{flex:1;min-width:0}
-.row.multi .k-acts{display:flex;gap:var(--s1);margin-right:calc(var(--s1) * -1)}
+.row.multi .k-acts{display:flex;gap:var(--s1)}
 .row.multi .k-acts .icon{width:var(--control-sm);height:var(--control-sm)}
 .row.multi .k-acts .icon svg{width:16px;height:16px}
 .row.multi .v{display:block;padding:var(--s3) var(--s4);min-height:var(--control)}
@@ -29,21 +29,43 @@
 /* ---------- custom fields in the Add/Edit form ---------- */
 .cfields{margin-top:var(--s4)}
 .cf-label{display:block;font-size:var(--fs-sm);font-weight:var(--fw-ui);color:var(--muted);margin-bottom:var(--s2)}
-.cfield{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto auto;gap:var(--s2);align-items:center}
-.cfield+.cfield{margin-top:var(--s2)}
-.cfield input{width:100%;min-width:0}
-.cf-value{min-width:0}
+/* each field: kind icon, label, value, buttons; some kinds add a line (question, text area, help) */
+.cfield{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1.35fr) auto;grid-template-areas:"kind name value acts" ". under under .";gap:var(--s2);align-items:center}
+.cfield.k-question{grid-template-areas:"kind name question acts" ". value value ." ". under under ."}
+.cfield.k-multiline{grid-template-areas:"kind name name acts" ". multi multi ." ". under under ."}
+.cfield+.cfield{margin-top:var(--s3)}
+.cf-kind{grid-area:kind;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--raise);color:var(--muted)}
+.cf-kind svg{width:15px;height:15px}
+.cf-name{grid-area:name}
+.cf-question{grid-area:question}
+.cf-value{grid-area:value;min-width:0}
+.cf-multi{grid-area:multi;width:100%;min-height:84px}
+.cf-acts{grid-area:acts;display:flex;gap:var(--s1)}
+.cf-under{grid-area:under;min-width:0}
+.cf-under:empty{display:none}
+.cfield input,.cfield select{width:100%;min-width:0}
 .cfield .icon{width:var(--control);height:var(--control);border-radius:var(--r-md)}
 .cfield .cf-hide.on{background:rgba(255,198,0,.14);color:var(--accent)}
 .cfield .cf-remove:hover{color:var(--danger);background:rgba(255,107,94,.1)}
-.cf-add{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s3)}
-.cf-add .chip2{min-height:var(--control-sm)}
-.cfields .note{margin-top:var(--s2)}
+.cf-pair{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:var(--s2)}
+.cf-help{margin:0;color:var(--faint);font-size:var(--fs-xs);line-height:1.45}
+.cf-help.ok{color:var(--muted)}
+.cf-help.ok .mono{color:var(--ink);font-family:var(--mono);letter-spacing:.06em}
+.cf-help.bad{color:var(--danger)}
+.cf-add{margin-top:var(--s3)}
+.cf-add-label{font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);margin-bottom:var(--s1)}
+.types.cf-kinds{margin:0;padding: 0;}
+.cf-kinds .typebtn{font-size:var(--fs-sm)}
+textarea.masked{-webkit-text-security:disc;text-security:disc}
 @media (max-width:560px){
-  /* label on its own line, then the value with its two buttons */
-  .cfield{grid-template-columns:minmax(0,1fr) auto auto;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--field)}
-  .cfield .cf-name{grid-column:1/-1}
+  .cfield{grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"kind name acts" "value value value" "under under under";padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--field)}
+  .cfield.k-question{grid-template-areas:"kind name acts" "question question question" "value value value" "under under under"}
+  .cfield.k-multiline{grid-template-areas:"kind name acts" "multi multi multi" "under under under"}
+  .cf-pair{grid-template-columns:minmax(0,1fr) 118px}
 }
+
+/* the type picker wraps instead of scrolling sideways (there are seven types) */
+.types{flex-wrap:wrap;overflow:visible}
 
 /* ---------- Settings ---------- */
 .srow.account .avatar{width:36px;height:36px;flex:none;font-size:var(--fs-md)}
@@ -126,3 +148,93 @@
 .ctx-item.danger:hover,.ctx-item.danger:focus-visible{background:rgba(255,107,94,.1)}
 .ctx-sep{height:1px;margin:var(--s1) var(--s2);background:var(--line)}
 @media (prefers-reduced-motion:reduce){.ctxmenu{animation:none}}
+
+/* ---------- details: kinds of custom field and the new item types ---------- */
+.row-aside{margin:-2px 0 var(--s2);color:var(--muted);font-size:var(--fs-sm);line-height:1.45}
+.row.mono-notes .val.notes{font-family:var(--mono);font-size:var(--fs-sm);word-break:break-all}
+.hint.nodetails{margin:var(--s3) 0 0}
+/* two-factor code */
+.row.totp .totp-code{font:500 20px/1 var(--mono);letter-spacing:.08em;color:var(--ink)}
+.totp-left{flex:none;display:grid;place-items:center;width:28px;height:28px;margin:0 var(--s1);border-radius:50%;font:600 var(--fs-2xs)/1 var(--sans);color:var(--muted);
+  background:radial-gradient(closest-side,var(--field) 72%,transparent 74% 100%),conic-gradient(var(--accent) var(--left),var(--line-2) 0)}
+.totp-left.soon{color:var(--danger);background:radial-gradient(closest-side,var(--field) 72%,transparent 74% 100%),conic-gradient(var(--danger) var(--left),var(--line-2) 0)}
+/* website */
+.val.link{color:var(--ink);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.val.link:hover{text-decoration:underline;text-underline-offset:3px}
+/* ID document face */
+.idface{aspect-ratio:1.42}
+.id-type{display:inline-flex;align-items:center;gap:var(--s2);font-weight:var(--fw-strong);font-size:var(--fs-sm);text-transform:uppercase;letter-spacing:.06em}
+.id-type svg{width:18px;height:18px}
+.id-name{font-size:var(--fs-xl);font-weight:var(--fw-title);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* server connection */
+.row.conn code.val{font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* recovery codes */
+.row.codes .k{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.codes-left{color:var(--muted);font-size:var(--fs-xs);font-weight:var(--fw-strong);padding:2px var(--s2);border-radius:999px;background:var(--raise)}
+.codes-left.low{color:var(--danger);background:rgba(255,107,94,.12)}
+.codes-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.code{display:flex;align-items:center;gap:var(--s2);min-height:40px;padding:0 var(--s1) 0 var(--s2);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--field)}
+.code-t{flex:1;min-width:0;font:var(--fs-sm)/1 var(--mono);letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code-check{flex:none;display:grid;place-items:center;width:20px;height:20px;padding:0;border:1.5px solid var(--line-2);border-radius:6px;background:transparent;color:#000;cursor:pointer}
+.code-check svg{width:12px;height:12px}
+.code-check:hover{border-color:var(--muted)}
+.code-check[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.code .code-copy{width:32px;height:32px}
+.code.used{background:transparent}
+.code.used .code-t{color:var(--faint);text-decoration:line-through}
+.codes-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s3)}
+.codes-warn{color:var(--danger);font-size:var(--fs-sm)}
+@media (max-width:380px){.codes-grid{grid-template-columns:1fr}}
+/* readable text wraps between words; only passwords and codes may break anywhere */
+.val.plain{word-break:normal;overflow-wrap:break-word}
+
+@media (max-width:400px){
+  /* paired fields (Document + Country, Issued + Expires…) get the full width on small phones */
+  .fgrid>.row.half{grid-column:1/-1}
+  .idface .cf-bot{flex-wrap:wrap;row-gap:var(--s1);font-size:var(--fs-xs)}
+  .idface .cf-bot span{white-space:nowrap}
+}
+/* dropdowns are a fixed height; vertical padding would clip letters like "y" and "p" */
+select{padding-top:0;padding-bottom:0}
+
+/* ---------- recovery phrase ---------- */
+.phrase-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:var(--s2)}
+.phrase-grid.nocopy{-webkit-user-select:none;user-select:none}
+.word{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:40px;padding:0 var(--s2);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--field);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.word:hover{border-color:var(--line-2)}
+.word.on{border-color:rgba(255,198,0,.45);background:rgba(255,198,0,.06)}
+.word-n{flex:none;min-width:18px;color:var(--faint);font:var(--fs-2xs)/1 var(--mono);text-align:right}
+.word-t{flex:1;min-width:0;font:var(--fs-sm)/1 var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.phrase-row .k{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.row.phrase-row .codes-warn{margin:var(--s2) 0 0}
+.row.phrase-row .hint{margin-top:var(--s2)}
+
+/* ---------- API credential ---------- */
+.envbadge{display:inline-flex;align-items:center;gap:var(--s2);margin:var(--s3) 0 0;padding:var(--s1) var(--s3);border-radius:999px;background:var(--raise);color:var(--muted);font-size:var(--fs-xs);font-weight:var(--fw-strong);text-transform:uppercase;letter-spacing:.05em}
+.envbadge .dotmark{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.envbadge.env-production{background:rgba(255,107,94,.12);color:var(--danger)}
+.envbadge.env-production .dotmark{background:var(--danger)}
+.envbadge.env-staging{background:rgba(255,198,0,.12);color:var(--accent)}
+.envbadge.env-staging .dotmark{background:var(--accent)}
+.envbadge.env-development .dotmark,.envbadge.env-test .dotmark{background:#3ecf8e}
+.row.envrow .k{display:flex;align-items:center;gap:var(--s2);min-height:var(--control-sm);margin-bottom:var(--s1)}
+.row.envrow .k>span:first-child{flex:1;font-family:var(--mono)}
+.row.envrow .k-acts .icon{width:var(--control-sm);height:var(--control-sm)}
+.row .v.envblock{display:block;margin:0;padding:var(--s3) var(--s4);overflow-x:auto;font:var(--fs-sm)/1.7 var(--mono);white-space:pre;color:var(--muted)}
+.envname{color:var(--ink)}
+.envval{color:var(--faint)}
+
+/* ---------- membership card ---------- */
+.memberface{aspect-ratio:1.586}
+@media (max-width:400px){
+  .memberface .cf-bot{flex-wrap:wrap;row-gap:var(--s1);font-size:var(--fs-xs)}
+  .memberface .cf-bot span{white-space:nowrap}
+}
+/* drawn cards (ID, membership): long names end in "…" instead of widening the card */
+.idface .cf-top,.memberface .cf-top{gap:var(--s3);min-width:0}
+.idface .cf-top>*,.memberface .cf-top>*,.idface .cf-bot>*,.memberface .cf-bot>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idface .id-type,.memberface .id-type{flex:none}
+.idface .cf-brand,.memberface .cf-brand{text-align:right}
+/* membership card: the valid-until date always shows in full; a long number gives way instead */
+.memberface .cf-bot{flex-wrap:wrap;row-gap:var(--s1)}
+.memberface .cf-bot>span:last-child{flex:none}

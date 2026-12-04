@@ -51,7 +51,7 @@ export function ChangePasswordDialog() {
   };
 
   return (
-    <Modal id="changePw" titleId="changePwTitle" compact onClose={ui.closeDialog}>
+    <Modal id="changePw" titleId="changePwTitle" compact onClose={ui.closeDialog} keepOnceTyped>
       <form id="changePwForm" method="dialog" autoComplete="off" onSubmit={e => void submit(e)}>
         <DialogHeader titleId="changePwTitle" title="Change master password" subtitleId="changePwSub" closeId="closeChangePw" onClose={back}
           subtitle="Your vault is re-encrypted with the new password in one save. There’s no way to recover a forgotten one." />

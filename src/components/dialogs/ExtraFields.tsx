@@ -56,14 +56,16 @@ export function ExtraFields({ fields, values, onChange, inputRefs }: ExtraFields
             </select>
           );
         } else if (f.multi) {
-          control = <textarea {...common} rows={3} />;
+          // a hidden multi-line value (a private key) is masked with dots until revealed
+          control = <textarea {...common} rows={f.k === 'codes' ? 5 : 3} placeholder={f.ph}
+            className={[f.mono && 'mono', hideable && !shown && 'masked'].filter(Boolean).join(' ') || undefined} />;
         } else {
           control = (
             <input
               {...common}
               type={hideable && !shown ? 'password' : f.input ?? 'text'}
               placeholder={f.ph}
-              inputMode={f.num ? 'numeric' : undefined}
+              inputMode={f.num ? 'numeric' : f.input === 'tel' ? 'tel' : f.input === 'url' ? 'url' : undefined}
               className={f.mono ? 'mono' : undefined}
               autoCapitalize={f.upper ? 'characters' : undefined}
             />
@@ -82,6 +84,7 @@ export function ExtraFields({ fields, values, onChange, inputRefs }: ExtraFields
                 }} />
               </div>
             ) : control}
+            {f.help && <p className="cf-help">{f.help(values[f.k] ?? '')}</p>}
           </div>
         );
       })}

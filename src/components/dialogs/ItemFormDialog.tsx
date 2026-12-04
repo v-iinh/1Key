@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useVaultActions } from '../../hooks/useVaultActions';
-import { groupKey, TYPE_ORDER, TYPES, typeOf, type CustomField, type ItemType, type VaultItem } from '../../lib/items';
+import { groupKey, recoveryCodes, TYPE_ORDER, TYPES, typeOf, usedRecoveryCodes, type CustomField, type ItemType, type VaultItem } from '../../lib/items';
+import { normalizeUrl } from '../../lib/links';
 import { generatePassword } from '../../lib/password';
 import { byName } from '../../lib/text';
 import { useVaultUI } from '../../state/vaultUI';
 import { Button, IconButton } from '../common/Buttons';
 import { Icon } from '../common/Icon';
 import { DialogHeader, Modal } from '../common/Modal';
-import { CustomFieldsEditor } from './CustomFieldsEditor';
+import { CustomFieldsEditor, validateCustomFields } from './CustomFieldsEditor';
 import { ExtraFields } from './ExtraFields';
 
 interface ItemFormDialogProps {
@@ -92,23 +93,25 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
         return;
       }
     }
-    for (const input of document.querySelectorAll<HTMLInputElement>('#f-custom input[data-expiry]')) {
-      const month = Number(input.value.slice(0, 2));
-      if (input.value && (input.value.length !== 5 || month < 1 || month > 12)) {
-        input.setCustomValidity('Use MM/YY, such as 08/29.');
-        input.reportValidity();
-        return;
-      }
-    }
+    if (!validateCustomFields()) return;
     const name = subject.trim();
     if (!name) return;
     const data: Omit<VaultItem, 'id'> = { type, subject: name, notes: notes.trim(), updated: Date.now() };
-    data.custom = custom.map(f => ({ ...f, label: f.label.trim() })).filter(f => f.label || f.value.trim());
+    data.custom = custom
+      .map(f => ({ ...f, label: f.label.trim(), ...(f.kind === 'url' && f.value.trim() ? { value: normalizeUrl(f.value) ?? f.value.trim() } : {}) }))
+      .filter(f => f.value.trim() || (f.kind === 'question' && (f.question ?? '').trim()));
     if (type === 'login') {
       data.user = user.trim();
       data.pass = pass;
     } else {
-      data.fields = Object.fromEntries(T.fields.map(f => [f.k, (extra[f.k] ?? '').trim()]).filter(([, v]) => v));
+      const fields: Record<string, string> = Object.fromEntries(T.fields.map(f => [f.k, (extra[f.k] ?? '').trim()]).filter(([, v]) => v));
+      if (type === 'codes' && editing) {
+        // keep the "used" marks for codes that are still in the list
+        const kept = recoveryCodes({ ...editing, fields });
+        const used = [...usedRecoveryCodes(editing)].filter(c => kept.includes(c));
+        if (used.length) fields.used = used.join('\n');
+      }
+      data.fields = fields;
     }
     void actions.saveItem(editing, data);
   };
@@ -116,7 +119,7 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
   const passLabel = showPass ? 'Hide password' : 'Show password';
 
   return (
-    <Modal id="dlg" titleId="dlgTitle" onClose={ui.closeDialog}>
+    <Modal id="dlg" titleId="dlgTitle" onClose={ui.closeDialog} keepOnceTyped>
       <form id="entryForm" method="dialog" autoComplete="off" onSubmit={submit}>
         <DialogHeader
           titleId="dlgTitle"

@@ -34,7 +34,7 @@ export function MoveFolderDialog({ ids }: { ids: string[] }) {
   const subtitle = `Move ${plural(ids.length, 'item', 'items')} into a folder.${archived ? ' Archived items stay archived and show in the folder under Archived.' : ' They stay in All items too.'}`;
 
   return (
-    <Modal id="folderDlg" titleId="folderTitle" compact onClose={ui.closeDialog}>
+    <Modal id="folderDlg" titleId="folderTitle" compact onClose={ui.closeDialog} keepOnceTyped>
       <form id="folderForm" method="dialog" autoComplete="off" onSubmit={submit}>
         <DialogHeader titleId="folderTitle" title="Move to folder" subtitleId="folderSub" subtitle={subtitle} closeId="closeFolder" onClose={ui.closeDialog} />
         <div className="db">

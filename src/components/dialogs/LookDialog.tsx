@@ -75,7 +75,7 @@ export function LookDialog({ groupKey: key }: { groupKey: string }) {
   };
 
   return (
-    <Modal id="lookDlg" titleId="lookTitle" onClose={ui.closeDialog}>
+    <Modal id="lookDlg" titleId="lookTitle" onClose={ui.closeDialog} keepOnceTyped>
       <form id="lookForm" method="dialog" autoComplete="off" onSubmit={submit}>
         <DialogHeader
           titleId="lookTitle"

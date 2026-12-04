@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { copyToClipboard } from '../../lib/clipboard';
 import { digits, last4, type MaskKey } from '../../lib/items';
 import { IconButton } from '../common/Buttons';
@@ -34,6 +34,10 @@ export interface FieldOptions {
   plain?: boolean;
   /** how to display the value when shown */
   format?: (value: string) => string;
+  /** a line under the label (a security question's question) */
+  aside?: ReactNode;
+  /** what the clipboard toast calls it (defaults to the label) */
+  copyName?: string;
 }
 
 interface FieldProps extends FieldOptions {
@@ -43,7 +47,7 @@ interface FieldProps extends FieldOptions {
 }
 
 /** A label and its value, with Show (for hidden values) and Copy buttons. */
-export function Field({ label, value = '', secret, mask, copy, notes, copyable, plain, format, className }: FieldProps) {
+export function Field({ label, value = '', secret, mask, copy, notes, copyable, plain, format, aside, copyName, className }: FieldProps) {
   const hideable = !!(secret || mask);
   const [shown, setShown] = useState(!hideable);
   const lower = label.toLowerCase();
@@ -52,6 +56,7 @@ export function Field({ label, value = '', secret, mask, copy, notes, copyable, 
   let display;
   if (!value) display = <div className="val none">None</div>;
   else if (shown) display = <div className={['val', notes && 'notes', plain && 'plain'].filter(Boolean).join(' ')}>{format ? format(value) : value}</div>;
+  else if (mask === 'tail4') display = <><Dots count={Math.max(4, value.length - 4)} label={label} /><span className="val tail">{value.slice(-4)}</span></>;
   else if (mask) display = <><Dots count={Math.max(4, digits(value).length - 4)} label={label} /><span className="val tail">{last4(value)}</span></>;
   else display = <Dots count={notes ? 12 : Math.min(Math.max(value.length, 8), 24)} label={label} />;
 
@@ -61,7 +66,7 @@ export function Field({ label, value = '', secret, mask, copy, notes, copyable, 
       {value && hideable && <IconButton icon={shown ? 'eyeOff' : 'eye'} label={toggleLabel} onClick={() => setShown(s => !s)} />}
       {canCopy && (
         <IconButton icon="copy" label={`Copy ${lower}`}
-          onClick={() => void copyToClipboard(label, copy === 'digits' ? digits(value) : value, { secret: hideable })} />
+          onClick={() => void copyToClipboard(copyName ?? label, copy === 'digits' ? digits(value) : value, { secret: hideable })} />
       )}
     </>
   );
@@ -70,6 +75,7 @@ export function Field({ label, value = '', secret, mask, copy, notes, copyable, 
     return (
       <div className={['row', 'multi', className].filter(Boolean).join(' ')}>
         <div className="k"><span>{label}</span><span className="k-acts">{buttons}</span></div>
+        {aside && <div className="row-aside">{aside}</div>}
         <div className="v">{display}</div>
       </div>
     );
@@ -77,6 +83,7 @@ export function Field({ label, value = '', secret, mask, copy, notes, copyable, 
   return (
     <div className={className ? `row ${className}` : 'row'}>
       <div className="k">{label}</div>
+      {aside && <div className="row-aside">{aside}</div>}
       <div className="v">
         <div className="secretbox">{display}</div>
         {buttons}

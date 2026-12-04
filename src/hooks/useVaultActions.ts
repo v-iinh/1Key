@@ -57,6 +57,19 @@ export function useVaultActions() {
     if (await trashItems(ids)) toast(ids.size === 1 ? 'Moved to Trash' : `Moved ${plural(ids.size, 'item', 'items')} to Trash`);
   }, [trashItems]);
 
+  /** Recovery codes: mark one used, or unused again. Saves straight away. */
+  const setCodeUsed = useCallback(async (item: VaultItem, code: string, used: boolean) => {
+    const fresh = current().find(e => e.id === item.id);
+    if (!fresh) return;
+    const set = new Set((fresh.fields?.used ?? '').split('\n').filter(Boolean));
+    if (used) set.add(code);
+    else set.delete(code);
+    const fields = { ...(fresh.fields ?? {}), used: [...set].join('\n') };
+    if (!fields.used) delete (fields as Record<string, string>).used;
+    if (!(await saveEntries(current().map(e => (e.id === item.id ? { ...e, fields } : e))))) return;
+    logActivity(`${used ? 'Used' : 'Unmarked'} a recovery code for ${named(item)}`, 'codes');
+  }, []);
+
   /** Archive or restore every item in a tile (from the right-click menu). */
   const archiveItems = useCallback(async (items: VaultItem[], on: boolean) => {
     if (items.length === 1) return setArchived(items[0], on);
@@ -258,7 +271,7 @@ export function useVaultActions() {
   }, [setSelecting]);
 
   return {
-    exportItems, setArchived, archiveItems, deleteItem, moveToTrash, restoreFromTrash, deleteForever, emptyTrash, purgeTrash, archivePicked, deletePicked, moveToFolder, setLook, setPrimary, saveItem,
+    exportItems, setArchived, archiveItems, setCodeUsed, deleteItem, moveToTrash, restoreFromTrash, deleteForever, emptyTrash, purgeTrash, archivePicked, deletePicked, moveToFolder, setLook, setPrimary, saveItem,
     renameFolder, mergeFolders, restoreFolderArchived, deleteFolder, importItems, wipeVault,
   };
 }

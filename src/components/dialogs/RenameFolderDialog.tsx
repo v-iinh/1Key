@@ -30,7 +30,7 @@ export function RenameFolderDialog() {
   };
 
   return (
-    <Modal id="frename" titleId="frenameTitle" compact onClose={ui.closeDialog}>
+    <Modal id="frename" titleId="frenameTitle" compact onClose={ui.closeDialog} keepOnceTyped>
       <form id="frenameForm" method="dialog" autoComplete="off" onSubmit={submit}>
         <DialogHeader titleId="frenameTitle" title="Rename folder" subtitleId="frenameSub" subtitle={`Currently “${folder}”`} closeId="closeFrename" onClose={backToSettings} />
         <div className="db">

@@ -1,4 +1,6 @@
-import { digits, filledCustomFields, FORMATS, groupKey, itemIdentity, TYPE_ORDER, TYPES, typeOf, type CustomField, type ItemType, type VaultItem } from './items';
+import { digits, filledCustomFields, FORMATS, groupKey, itemIdentity, TYPE_ORDER, TYPES, typeOf, type CustomField, type CustomKind, type ItemType, type VaultItem } from './items';
+
+const CUSTOM_KINDS: CustomKind[] = ['expiry', 'renews', 'totp', 'url', 'question', 'pin', 'multiline'];
 import { normalizeHex, normalizeIconUrl } from './look';
 import { byName } from './text';
 
@@ -39,10 +41,16 @@ function toCell(value: unknown): string {
 const fromCell = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
 const normalizeHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/** Types whose values live in item.fields, and the extra field recovery codes keep (which ones are used). */
+const FIELD_TYPES = TYPE_ORDER.filter(t => TYPES[t].fields.length);
+const extraKeys = (t: ItemType) => (t === 'codes' ? ['used'] : []);
+/** One CSV column per type-specific field: card_number, id_expires, server_host, codes_used… */
+const FIELD_COLUMNS = FIELD_TYPES.flatMap(t => [...TYPES[t].fields.map(f => f.k), ...extraKeys(t)]
+  .map(k => ({ type: t, key: k, column: `${t}_${k.toLowerCase()}` })));
+
 const COLUMNS = [
   'type', 'name', 'username', 'password', 'notes', 'icon', 'color', 'folder', 'archived', 'primary', 'updated', 'custom_fields',
-  ...TYPES.card.fields.map(f => `card_${f.k.toLowerCase()}`),
-  ...TYPES.bank.fields.map(f => `bank_${f.k.toLowerCase()}`),
+  ...FIELD_COLUMNS.map(c => c.column),
 ];
 
 /** Header names we recognise for each value (lowercase, letters and digits only). */
@@ -72,12 +80,23 @@ const ALIASES: Record<string, string[]> = {
   'bank.account': ['bankaccount', 'accountnumber', 'bankaccountnumber'],
   'bank.swift': ['bankswift', 'swift', 'iban', 'bic', 'swiftcode'],
 };
+// every 1Key column (id_number, server_host, codes_used…) is recognised by its own name too
+for (const c of FIELD_COLUMNS) {
+  const key = `${c.type}.${c.key}`;
+  ALIASES[key] = [...new Set([...(ALIASES[key] ?? []), normalizeHeader(c.column)])];
+}
 
 function typeFromText(value: string): ItemType {
   const v = normalizeHeader(value);
   if (/card|credit|debit|payment/.test(v)) return 'card';
   if (/bank/.test(v)) return 'bank';
-  if (/note|identity/.test(v)) return 'note';
+  if (/passport|license|licence|identity|iddocument|^id$/.test(v)) return 'id';
+  if (/server|ssh|sftp|rdp|host/.test(v)) return 'server';
+  if (/seed|mnemonic|phrase|wallet/.test(v)) return 'phrase';
+  if (/recovery|backupcode|codes/.test(v)) return 'codes';
+  if (/api|token|credential|developer/.test(v)) return 'api';
+  if (/member|insurance|loyalty|policy|health/.test(v)) return 'member';
+  if (/note/.test(v)) return 'note';
   return 'login';
 }
 
@@ -110,10 +129,12 @@ function customFromText(text: string): CustomField[] {
     const parsed = JSON.parse(text) as unknown;
     if (Array.isArray(parsed)) {
       return parsed
-        .filter((f): f is { label?: unknown; value?: unknown; hidden?: unknown; kind?: unknown } => !!f && typeof f === 'object')
+        .filter((f): f is { label?: unknown; value?: unknown; hidden?: unknown; kind?: unknown; question?: unknown; repeat?: unknown } => !!f && typeof f === 'object')
         .map(f => ({
           id: crypto.randomUUID(), label: String(f.label ?? ''), value: String(f.value ?? ''), hidden: f.hidden === true,
-          ...(f.kind === 'expiry' ? { kind: 'expiry' as const } : {}),
+          ...(CUSTOM_KINDS.includes(f.kind as CustomKind) ? { kind: f.kind as CustomKind } : {}),
+          ...(typeof f.question === 'string' ? { question: f.question } : {}),
+          ...(f.repeat === 'monthly' || f.repeat === 'yearly' ? { repeat: f.repeat as CustomField['repeat'] } : {}),
         }))
         .filter(f => f.label || f.value);
     }
@@ -129,7 +150,10 @@ function customFromText(text: string): CustomField[] {
 function customToText(item: VaultItem): string {
   const fields = filledCustomFields(item);
   return fields.length
-    ? JSON.stringify(fields.map(f => ({ label: f.label, value: f.value, ...(f.hidden ? { hidden: true } : {}), ...(f.kind ? { kind: f.kind } : {}) })))
+    ? JSON.stringify(fields.map(f => ({
+      label: f.label, value: f.value, ...(f.hidden ? { hidden: true } : {}), ...(f.kind ? { kind: f.kind } : {}),
+      ...(f.question ? { question: f.question } : {}), ...(f.repeat ? { repeat: f.repeat } : {}),
+    })))
     : '';
 }
 
@@ -193,8 +217,12 @@ export function readCsv(text: string, entries: VaultItem[], existingFolders: str
     if (type === 'login') {
       item.user = get('username');
       item.pass = get('password');
-    } else if (type === 'card' || type === 'bank') {
+    } else if (FIELD_TYPES.includes(type)) {
       const fields: Record<string, string> = {};
+      for (const k of extraKeys(type)) {
+        const v = get(`${type}.${k}`);
+        if (v) fields[k] = v;
+      }
       for (const f of TYPES[type].fields) {
         let v = get(`${type}.${f.k}`);
         if (!v) continue;
@@ -249,8 +277,7 @@ export function buildCsv(list: VaultItem[]): string {
       updated: e.updated ? new Date(e.updated).toISOString() : '',
       custom_fields: customToText(e),
     };
-    for (const f of TYPES.card.fields) record[`card_${f.k.toLowerCase()}`] = t === 'card' ? fields[f.k] ?? '' : '';
-    for (const f of TYPES.bank.fields) record[`bank_${f.k.toLowerCase()}`] = t === 'bank' ? fields[f.k] ?? '' : '';
+    for (const c of FIELD_COLUMNS) record[c.column] = t === c.type ? fields[c.key] ?? '' : '';
     rows.push(COLUMNS.map(c => toCell(record[c])).join(','));
   }
   return `\uFEFF${rows.join('\r\n')}\r\n`;

@@ -1,5 +1,5 @@
 import { createStore } from './createStore';
-import { expiryStatus, itemExpiry, purgeTime, TYPES, typeOf, type VaultItem } from './items';
+import { CODES_LOW, expiryStatus, itemExpiry, purgeTime, recoveryCodeCounts, renewsSoon, TYPES, typeOf, type VaultItem } from './items';
 import { plural } from './text';
 
 /**
@@ -39,6 +39,33 @@ export function vaultAlerts(entries: VaultItem[], trash: VaultItem[], now = Date
   }
   // most urgent first: expired, then soonest
   alerts.sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1) || (itemExpiry(a.item!)!.getTime() - itemExpiry(b.item!)!.getTime()));
+
+  for (const item of live) {
+    const name = `“${item.subject.trim()}”`;
+    // renewals coming up
+    const renewal = renewsSoon(item, now);
+    if (renewal) {
+      const days = Math.max(0, Math.ceil((renewal.date.getTime() - now) / DAY));
+      const when = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+      const on = renewal.date.toLocaleDateString(undefined, { dateStyle: 'long' });
+      alerts.push({
+        id: `${item.id}:renews:${renewal.field.id}:${renewal.date.getTime()}`, level: 'info',
+        title: `${name} renews ${when}`, detail: `${renewal.field.label || 'Renews'}: ${on}${renewal.field.repeat ? ` (repeats ${renewal.field.repeat})` : ''}.`,
+        item, view: 'all',
+      });
+    }
+    // recovery codes running out
+    if (typeOf(item) === 'codes') {
+      const { total, left } = recoveryCodeCounts(item);
+      if (total && left <= CODES_LOW) {
+        alerts.push({
+          id: `${item.id}:codes:${left}`, level: left ? 'warning' : 'error',
+          title: left ? `${name} has ${plural(left, 'recovery code', 'recovery codes')} left` : `${name} has no recovery codes left`,
+          detail: 'Make new ones in the account’s security settings, then paste them in here.', item, view: 'all',
+        });
+      }
+    }
+  }
   const leavingSoon = trash.filter(e => purgeTime(e) - now < DAY);
   if (leavingSoon.length) {
     const first = Math.min(...leavingSoon.map(purgeTime));

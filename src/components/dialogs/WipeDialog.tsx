@@ -39,7 +39,7 @@ export function WipeDialog({ onClose, onWiped }: WipeDialogProps) {
     : 'Your vault is already empty.';
 
   return (
-    <Modal id="wipeDlg" titleId="wipeTitle" compact onClose={onClose}>
+    <Modal id="wipeDlg" titleId="wipeTitle" compact onClose={onClose} keepOnceTyped>
       <DialogHeader titleId="wipeTitle" title="Delete all items" subtitleId="wipeInfo" subtitle={info} closeId="closeWipe" onClose={onClose} />
       <div className="db">
         <h4 className="glabel">Before you continue</h4>
