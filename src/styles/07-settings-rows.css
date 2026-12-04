@@ -1,0 +1,99 @@
+/* Settings groups and rows, empty states, toast, navigation marker, focus rings.
+   Files in src/styles are imported in order by index.css; later files deliberately override earlier ones. */
+/* =====================================================================
+   Settings groups: a label, then a rounded group of rows. Every row is
+   [icon] [title + description] [control]; .stack rows hold a field.
+   Used by Folder settings, Database, Item settings, Move to folder,
+   Folders, Icon and color and Notifications.
+   ===================================================================== */
+.glabel{margin:var(--s6) 0 var(--s2);padding:0 var(--s1);font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.db>.glabel:first-child,.db>div:first-child>.glabel:first-child{margin-top:var(--s1)}
+#folderPickSec.hidden+.glabel{margin-top:var(--s1)}
+.group,.flist,.nlist{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel);overflow:hidden}
+.group.danger,.flist.danger{border-color:rgba(255,107,94,.28)}
+.flist:empty{display:none}
+.srow{display:flex;align-items:center;gap:var(--s3);min-height:64px;padding:var(--s3) var(--s4)}
+.srow.action{width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.srow.action:hover{background:var(--raise)}
+.srow.action:disabled{opacity:.45;cursor:not-allowed}
+.srow-arrow{display:grid;place-items:center;flex:none;color:var(--faint)}
+.srow-arrow svg{width:16px;height:16px}
+.srow+.srow,.fitem+.fitem,.nitem+.nitem{border-top:1px solid var(--line)}
+.srow.sub{background:var(--field)}
+.srow.stack{flex-direction:column;align-items:stretch;gap:0;padding:var(--s4)}
+.srow.stack>label:first-child{margin-top:0}
+.srow-i{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--raise);color:var(--muted)}
+.srow-i svg{width:18px;height:18px}
+.danger .srow-i{background:rgba(255,107,94,.12);color:var(--danger)}
+.srow-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.srow-t b{font-weight:var(--fw-strong);font-size:var(--fs-md);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow-t span{color:var(--muted);font-size:var(--fs-sm);line-height:1.45}
+.srow-t span:empty{display:none}
+.srow>.btn{flex:none}
+.srow>input{flex:1;min-width:0}
+.srow.stack>input{flex:none}
+.srow-acts{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s3)}
+.srow .hint{margin-top:var(--s2)}
+/* choice rows (folders, item settings): whole row is the button */
+.fitem{display:flex;align-items:center;gap:var(--s3);width:100%;min-height:56px;margin:0;padding:var(--s2) var(--s4);border:0;border-radius:0;background:transparent;color:var(--ink);font-size:var(--fs-md);font-weight:var(--fw-ui);text-align:left}
+.fitem>svg:first-child{flex:none;width:36px;height:36px;padding:9px;border-radius:10px;background:var(--raise);color:var(--muted)}
+.fitem:hover{background:var(--raise)}
+.fitem:hover>svg:first-child{background:var(--line-2)}
+.fitem[aria-current="true"]>svg:first-child,.fitem[aria-pressed="true"]>svg:first-child{background:rgba(255,198,0,.14);color:var(--accent)}
+.fitem[aria-current="true"]::after,.fitem[aria-pressed="true"]::after{content:"";width:16px;height:16px;flex:none;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.fitem .fi-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fitem .n{margin-left:auto;color:var(--faint);font-size:var(--fs-sm);font-weight:400;font-variant-numeric:tabular-nums}
+.fitem.danger{color:var(--danger)}
+.fitem:disabled{opacity:.45;cursor:not-allowed}
+.fitem.danger>svg:first-child{background:rgba(255,107,94,.12);color:var(--danger)}
+.fitem.danger.sure{background:rgba(255,107,94,.1)}
+.flist.danger:has(>.fitem:hover){border-color:rgba(255,107,94,.55)}
+.flist.danger>.fitem:hover{background:rgba(255,107,94,.08)}
+#isetList .fitem.danger{margin:0;border-top:0;border-radius:0}
+/* notifications as rows */
+.nitem{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border:0;border-radius:0;background:transparent}
+.nitem.unread{background:var(--raise)}
+.nempty{padding:var(--s8) var(--s4)}
+/* icon & color sits inside its group */
+.srow.stack .look{margin:0}
+.srow.stack .look label{margin-top:0}
+@media (max-width:860px){
+  .srow-acts .btn{flex:1}
+}
+/* narrow screens: a row's button moves under its text, lined up with it */
+@media (max-width:560px){
+  .srow:has(>.srow-i){flex-wrap:wrap;align-items:flex-start;row-gap:var(--s3)}
+  .srow:has(>.srow-i)>.srow-t{flex:1 1 calc(100% - 48px)}
+  .srow:has(>.srow-i)>.btn{margin-left:48px}
+  .srow:has(>.srow-i)>.srow-i{margin-top:2px}
+}
+
+/* =====================================================================
+   Finish: empty states, toast, navigation, placeholders, focus
+   ===================================================================== */
+.empty{display:flex;flex-direction:column;align-items:center;gap:0;padding:var(--s12) var(--s6);border:1px dashed var(--line-2);border-radius:var(--r-lg);text-align:center;color:var(--muted)}
+.empty-i{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:var(--raise);color:var(--muted);margin-bottom:var(--s4)}
+.empty-i svg{width:22px;height:22px}
+.empty h3{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-strong);color:var(--ink)}
+.empty p{margin:var(--s1) auto 0;max-width:40ch;font-size:var(--fs-md);line-height:1.5}
+.empty .btn{margin-top:var(--s5)}
+.empty .btn+.btn{margin-top:var(--s2)}
+.grid.list .empty{border:0}
+.toast{display:flex;align-items:center;gap:var(--s2);background:var(--raise);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r-md);padding:var(--s3) var(--s4);font-weight:var(--fw-ui);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.toast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.nav{position:relative}
+.nav[aria-current="page"]{background:var(--raise);color:var(--ink)}
+.nav[aria-current="page"]::before{content:"";position:absolute;left:calc(var(--s2) * -1);top:var(--s2);bottom:var(--s2);width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.nav[aria-current="page"] svg{color:var(--accent)}
+input[type=password]::placeholder{font-family:var(--sans);letter-spacing:normal}
+.tile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.btn:focus-visible,.icon:focus-visible,.chip2:focus-visible,.fitem:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fitem:focus-visible{outline-offset:-2px}
+.btn:disabled,.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* confirmation sentence shown above the field it must be typed into */
+.phrase{margin:0 0 var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-md);background:var(--field);border:1px solid var(--line);font:500 var(--fs-sm)/1.5 var(--mono);color:var(--ink);user-select:all}
+.fitem:disabled>svg:first-child{background:var(--raise)}
+#fmergeGo:not(:disabled){color:var(--accent)}
+#fmergeGo:not(:disabled)>svg:first-child{background:rgba(255,198,0,.14);color:var(--accent)}
+#wipeText.match{border-color:var(--danger);box-shadow:0 0 0 3px rgba(255,107,94,.16)}

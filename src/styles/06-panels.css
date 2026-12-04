@@ -1,0 +1,99 @@
+/* Panel structure shared by every dialog, sheet and the filter panel.
+   Files in src/styles are imported in order by index.css; later files deliberately override earlier ones. */
+/* =====================================================================
+   Panels: every dialog, sheet and the filter panel share one structure
+   header (.dh: title, optional subtitle, close) · body (.db, scrolls) · footer (.df, actions)
+   Sections (.sec) split a body; .sec-acts holds a section's own buttons.
+   ===================================================================== */
+:root{--pad:var(--s6)}
+@media (max-width:860px){:root{--pad:var(--s5)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+dialog.modal{width:min(520px,calc(100% - var(--s6)));max-height:min(86vh,760px);padding:0;overflow:hidden}
+dialog.modal.compact{width:min(440px,calc(100% - var(--s6)))}
+dialog.modal[open]{display:flex;flex-direction:column}
+dialog.modal>form{display:flex;flex-direction:column;flex:1;min-height:0}
+.dh{display:flex;align-items:flex-start;gap:var(--s3);flex:none;padding:var(--s5) var(--s4) var(--s4) var(--pad)}
+.dh-t{flex:1;min-width:0}
+.dh h3{margin:0;font-size:var(--fs-lg);font-weight:var(--fw-strong);line-height:1.35;letter-spacing:var(--ls-title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh-t p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.45}
+.dh-t p:empty{display:none}
+.dh>.icon{flex:none;margin:calc(var(--s1) * -1) 0 0}
+.db{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) var(--pad)}
+.db:has(+.df){padding-bottom:var(--s5)}
+.db>:first-child,.db>label:first-child{margin-top:0}
+.df{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:var(--s2);padding:var(--s4) var(--pad);border-top:1px solid var(--line)}
+.df .df-left{margin-right:auto}
+.sec{padding:var(--s5) 0;border-top:1px solid var(--line)}
+.sec:first-child{padding-top:0;border-top:0}
+.sec:last-child{padding-bottom:0}
+.sec.hidden+.sec{padding-top:0;border-top:0}
+.sec h4{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3);font-size:var(--fs-md);font-weight:var(--fw-strong)}
+.sec h4:has(+.hint){margin-bottom:var(--s1)}
+.sec.danger h4{color:var(--danger)}
+.sec-acts{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s4)}
+.sec-acts:not(:has(>:not(.hidden))){display:none}
+.hint,.note{display:block;margin:var(--s2) 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.5}
+.sec h4+.hint{margin:0 0 var(--s3)}
+.hint:empty,.note:empty{display:none}
+label{margin:var(--s4) 0 var(--s2)}
+.sec label strong{color:var(--ink);font-weight:var(--fw-strong)}
+.btn.danger-ghost{color:var(--danger)}
+/* lists of choices (folders, item settings) */
+.flist{display:flex;flex-direction:column;gap:2px;margin:0 calc(var(--s3) * -1)}
+.fitem{min-height:48px;padding:0 var(--s3)}
+.fitem .n{margin-left:auto}
+#isetList .fitem.danger{margin-top:var(--s2);border-top:1px solid var(--line);border-radius:0 0 var(--r-md) var(--r-md)}
+/* file picker row (database) */
+.filebox{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s3) var(--s3) var(--s4);border:1px dashed var(--line-2);border-radius:var(--r-md);background:var(--field)}
+.filebox-t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:var(--fs-sm);color:var(--muted)}
+.filebox-t strong{color:var(--ink);font-weight:var(--fw-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filebox-t span:empty{display:none}
+/* notifications list */
+.nlist{margin:0;max-height:none}
+/* the details sheet uses the same insets as dialogs */
+.ph{padding:var(--s5) var(--s4) var(--s4) var(--pad)}
+.pb{padding:0 var(--pad) var(--pad)}
+
+/* ---------- filter panel ---------- */
+.filterpop{position:absolute;right:0;top:calc(100% + var(--s2));z-index:8;width:380px;max-height:min(76vh,680px);display:flex;flex-direction:column;border-radius:20px;background:var(--side);border:1px solid var(--line-2);box-shadow:0 20px 48px rgba(0,0,0,.5);animation:pop .18s var(--ease)}
+.filterpop.hidden{display:none}
+.fp-scrim{position:fixed;inset:0;z-index:7}
+.chips2{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chip2{display:inline-flex;align-items:center;gap:var(--s2);height:var(--control-sm);padding:0 var(--s3);border:0;border-radius:999px;background:var(--raise);color:var(--muted);font-size:var(--fs-sm);font-weight:var(--fw-ui);max-width:100%}
+.chip2 svg{width:14px;height:14px;flex:none}
+.chip2 .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip2 .c{color:var(--faint);font-variant-numeric:tabular-nums}
+.chip2:hover{color:var(--ink)}
+.chip2[aria-pressed="true"],.chip2[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.chip2[aria-pressed="true"] .c,.chip2[aria-checked="true"] .c{color:inherit;opacity:.6}
+.chip2.zero:not([aria-pressed="true"]){opacity:.5}
+.checks{display:flex;flex-direction:column;margin:0 calc(var(--s2) * -1)}
+.check{display:flex;align-items:center;gap:var(--s3);min-height:40px;margin:0;padding:0 var(--s2);border-radius:var(--r-sm);color:var(--ink);font-size:var(--fs-md);font-weight:400;cursor:pointer}
+.check:hover{background:var(--raise)}
+.check svg{width:16px;height:16px;color:var(--muted);flex:none}
+.check .t{flex:1;min-width:0}
+.check .t small{display:block;color:var(--faint);font-size:var(--fs-xs)}
+.check .c{color:var(--faint);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+.check.zero{color:var(--muted)}
+.check input{flex:none}
+.sec h4 .mini{margin-left:auto}
+.fgroup{margin:var(--s3) var(--s2) var(--s1);font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.fgroup:first-child{margin-top:0}
+.types{margin:0 calc(var(--pad) * -1) var(--s1);padding:2px var(--pad)}
+#dlg .types.hidden+label{margin-top:0}
+.mini{display:inline-flex;padding:2px;border-radius:8px;background:var(--raise)}
+.mini button{border:0;background:none;color:var(--faint);font-size:var(--fs-xs);font-weight:var(--fw-ui);height:24px;padding:0 var(--s2);border-radius:6px}
+.mini button[aria-pressed="true"]{background:var(--line-2);color:var(--ink)}
+@media (max-width:860px){
+  dialog.modal,dialog.modal.compact{width:100%;max-width:none;max-height:calc(100dvh - var(--s10) - env(safe-area-inset-top,0px));margin:auto 0 0;border-radius:24px 24px 0 0;border-width:1px 0 0}
+  .df{padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom,0px))}
+  .df .btn{flex:1}
+  .df .df-left{margin-right:0}
+  .db:not(:has(+.df)){padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom,0px))}
+  .filterpop{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:calc(100dvh - var(--s10) - env(safe-area-inset-top,0px));border-radius:24px 24px 0 0;border-width:1px 0 0;animation:inUp .3s var(--ease)}
+  .fp-scrim{background:rgba(8,8,10,.55)}
+  .filebox{flex-wrap:wrap}
+}
+@media (min-width:600px) and (max-width:860px){
+  dialog.modal,dialog.modal.compact,.filterpop{width:min(560px,100%);margin:auto auto 0;left:0;right:0}
+}

@@ -1,0 +1,42 @@
+import type { RefObject } from 'react';
+import { useNoticeBadge } from '../../hooks/useNoticeBadge';
+import { useVaultUI } from '../../state/vaultUI';
+import { Brand } from '../common/Brand';
+import { Icon } from '../common/Icon';
+import { LayoutToggle } from './LayoutToggle';
+
+/** The bar above the items: search (and, on phones, the logo and tool buttons). */
+export function TopBar({ searchRef }: { searchRef: RefObject<HTMLInputElement | null> }) {
+  const ui = useVaultUI();
+  const { unread, hasProblems } = useNoticeBadge();
+  return (
+    <header className="top">
+      <Brand />
+      <div className="top-acts">
+        <button className="icon" type="button" id="notifBtnM" aria-label="Notifications" onClick={() => ui.openDialog({ kind: 'notifications' })}>
+          <Icon name="bell" w={1.8} />
+          <span className={unread ? 'dot' : 'dot hidden'} id="notifDot" style={{ background: hasProblems ? undefined : '#4b8bfb' }} />
+        </button>
+        <button className="icon" type="button" id="dbBtnM" aria-label="Database" onClick={() => ui.openDialog({ kind: 'database' })}>
+          <Icon name="database" w={1.8} />
+        </button>
+      </div>
+      <LayoutToggle />
+      <div className="search">
+        <Icon name="search" w={2} join={false} />
+        <input
+          id="q"
+          ref={searchRef}
+          type="search"
+          placeholder="Search 1Key"
+          aria-label="Search accounts"
+          autoComplete="off"
+          enterKeyHint="search"
+          value={ui.query}
+          onChange={e => ui.setQuery(e.target.value)}
+        />
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+    </header>
+  );
+}

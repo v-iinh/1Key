@@ -1,0 +1,149 @@
+import { getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { KEY_ITERATIONS } from '../../config';
+import { createStore } from '../createStore';
+import { decryptJson, deriveKey, encryptJson, fromBase64, randomBytes, toBase64 } from '../crypto';
+import { auth, db, vaultRef } from '../firebase';
+import type { VaultItem } from '../items';
+import { notify } from '../notices';
+import { describe, errorCode } from '../text';
+import { toast } from '../toast';
+import { migrateItems } from './migrate';
+import { cacheVault } from './sessionCache';
+import { toVaultDoc, type VaultDoc } from './types';
+
+/**
+ * The unlocked vault: decrypted items in memory plus the key that encrypts them.
+ * Components read `entries` through `vaultStore`; everything that changes items goes through `saveEntries`.
+ */
+interface Session {
+  key: CryptoKey;
+  salt: Uint8Array<ArrayBuffer>;
+  iterations: number;
+  /** the Firestore version this device last saw; a save must be exactly one more */
+  version: number;
+}
+
+export const vaultStore = createStore<VaultItem[]>([]);
+
+let session: Session | null = null;
+/** The latest encrypted vault known to this tab (from Firestore or the session cache), or null for a new user. */
+let remote: VaultDoc | null = null;
+
+export const getRemote = () => remote;
+export const isUnlocked = () => session !== null;
+
+function rememberRemote(doc: VaultDoc | null): void {
+  remote = doc;
+  const uid = auth.currentUser?.uid;
+  if (doc && uid) cacheVault(uid, doc);
+}
+
+export function setRemote(doc: VaultDoc | null): void {
+  rememberRemote(doc);
+}
+
+async function decryptVault(key: CryptoKey, doc: VaultDoc): Promise<VaultItem[]> {
+  return migrateItems(await decryptJson<VaultItem[]>(key, doc.iv, doc.data));
+}
+
+/** Decrypts the known vault with a master password. Throws if the password is wrong. */
+export async function unlockVault(password: string): Promise<void> {
+  if (!remote) throw new Error('No vault to unlock');
+  const salt = fromBase64(remote.salt);
+  const iterations = remote.iter || KEY_ITERATIONS;
+  const key = await deriveKey(password, salt, iterations);
+  const entries = await decryptVault(key, remote);
+  session = { key, salt, iterations, version: remote.version };
+  vaultStore.set(entries);
+}
+
+/** Creates an empty vault protected by a new master password. Returns false if it couldn't be saved. */
+export async function createVault(password: string): Promise<boolean> {
+  const salt = randomBytes(16);
+  const key = await deriveKey(password, salt, KEY_ITERATIONS);
+  session = { key, salt, iterations: KEY_ITERATIONS, version: 0 };
+  vaultStore.set([]);
+  const saved = await saveEntries([]);
+  if (!saved) session = null;
+  return saved;
+}
+
+/** Forgets the key and the decrypted items. */
+export function forgetVault(): void {
+  session = null;
+  vaultStore.set([]);
+}
+
+/**
+ * Encrypts and saves the items. Only ciphertext is sent. A version check (in a transaction, and in the Firestore
+ * rules) stops an out-of-date device from overwriting newer data; on a conflict the latest vault is loaded instead.
+ */
+export async function saveEntries(next: VaultItem[]): Promise<boolean> {
+  if (!session) return false;
+  const current = session;
+  vaultStore.set(next);
+  const { iv, data } = await encryptJson(current.key, next);
+  const doc: VaultDoc = { salt: toBase64(current.salt), iv: toBase64(iv), data: toBase64(data), iter: current.iterations, version: current.version + 1 };
+  const ref = vaultRef();
+  try {
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      const stored = snap.exists() ? Number(snap.data()?.version ?? 0) : 0;
+      if (stored !== current.version) throw new Error('conflict');
+      tx.set(ref, { ...doc, updatedAt: serverTimestamp() });
+    });
+    current.version = doc.version;
+    rememberRemote(doc);
+    return true;
+  } catch (error) {
+    if ((error as Error).message === 'conflict' || errorCode(error) === 'permission-denied') {
+      await reloadAfterConflict();
+      toast('Another device saved changes first. Latest version loaded. Repeat your edit.');
+      const code = errorCode(error);
+      notify('warning', 'Save conflict', `Another device saved first, so the latest vault was loaded. Repeat your last change.${code ? `\n${code}` : ''}`);
+    } else {
+      toast('Not saved. Check your connection and try again.');
+      notify('error', 'Couldn’t save to Firebase', describe(error));
+    }
+    return false;
+  }
+}
+
+async function reloadAfterConflict(): Promise<void> {
+  if (!session) return;
+  try {
+    const snap = await getDoc(vaultRef());
+    const doc = toVaultDoc(snap.data(), KEY_ITERATIONS);
+    if (!doc) return;
+    rememberRemote(doc);
+    vaultStore.set(await decryptVault(session.key, doc));
+    session.version = doc.version;
+  } catch {
+    /* keep what we have; the next save will try again */
+  }
+}
+
+export type RemoteUpdate = 'none' | 'updated' | 'lock';
+
+/**
+ * Newer data from Firestore arrived after the cached copy was used. While unlocked, the newer items replace the
+ * current ones; if the vault was recreated or removed elsewhere, the caller should lock.
+ */
+export async function applyRemoteUpdate(next: VaultDoc | null): Promise<RemoteUpdate> {
+  const before = remote;
+  rememberRemote(next);
+  if (!session) return 'none';
+  if (!next || next.salt !== before?.salt) {
+    notify('warning', 'Vault changed on another device', 'It was recreated or removed there, so this device locked.');
+    return 'lock';
+  }
+  try {
+    vaultStore.set(await decryptVault(session.key, next));
+    session.version = next.version;
+    toast('Updated with changes from another device');
+    return 'updated';
+  } catch (error) {
+    notify('error', 'Couldn’t read the newer vault', describe(error));
+    return 'lock';
+  }
+}

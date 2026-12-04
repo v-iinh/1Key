@@ -1,0 +1,7 @@
+/* Additions for the React components. */
+/* the logo is an <img> of /favicon.svg, sized like the inline SVG it replaced */
+.boot-mark img{display:block;width:100%;height:100%}
+/* React mounts into #root; it has to fill the window the way <body> did */
+#root{height:100%}
+/* filter checkboxes keep focus between changes now; show the focus glow for keyboard use only, as before */
+.check input:focus:not(:focus-visible){box-shadow:none;border-color:var(--line)}

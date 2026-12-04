@@ -20,5 +20,13 @@ firebase-adminsdk-*.json
 firebase-debug.log*
 ui-debug.log*
 
+node_modules
+
+# Build output and tooling cache
+/dist/
+/coverage/
+/.vite/
+*.tsbuildinfo
+
 # macOS
 .DS_Store

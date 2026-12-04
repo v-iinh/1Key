@@ -1,5 +1,5 @@
 rules_version = '2';
-// scripts/deploy.mjs replaces this placeholder from public/firebase-config.js.
+// scripts/deploy.mjs replaces this placeholder with VITE_ALLOWED_EMAIL from .env.local.
 service cloud.firestore {
   match /databases/{database}/documents {
     // One encrypted vault document per signed-in user. Nothing else is readable or writable.

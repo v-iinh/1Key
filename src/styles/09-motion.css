@@ -1,0 +1,3 @@
+/* Respect reduced-motion settings.
+   Files in src/styles are imported in order by index.css; later files deliberately override earlier ones. */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

@@ -1,0 +1,130 @@
+/* Phones and small tablets: docked tab bar, app-icon grid, bottom sheets.
+   Files in src/styles are imported in order by index.css; later files deliberately override earlier ones. */
+/* ---------- mobile ---------- */
+@media (max-width:860px){
+  html,body{height:auto;min-height:100%}
+  .app{display:block;height:auto;min-height:100%}
+  .side{display:none}
+  .main{display:block;border:0;background:var(--bg);min-height:100vh}
+  .scroll{overflow:visible}
+  .top{position:sticky;top:0;z-index:5;flex-wrap:wrap;gap:var(--s3);padding:calc(10px + env(safe-area-inset-top,0px)) var(--s4) var(--s3);border:0;background:rgba(23,24,27,.82);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px)}
+  .top .brand{display:flex}
+  .top .brand .mark{width:28px;height:28px}
+  .top .seg{display:inline-flex;margin-left:auto}
+  .search{flex-basis:100%;max-width:none;margin:0}
+  .search kbd{display:none}
+  .search input{padding:var(--s3) var(--s4) var(--s3) var(--s10)}
+  .inner{padding:var(--s2) var(--s4) calc(110px + env(safe-area-inset-bottom,0px))}
+  .head{margin:var(--s2) 2px var(--s4)}
+  .top-acts{display:flex;gap:2px;margin-left:auto}
+  .top .seg{margin-left:0}
+  .bulkbar{left:12px;right:12px;transform:none;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:var(--s2);gap:var(--s2);flex-wrap:nowrap;border-radius:20px}
+  .bulkbar .btn{padding:var(--s2) var(--s3)}
+  .bulk-n{flex:1;margin:0 0 0 var(--s2);font-size:var(--fs-sm)}
+  #bulkAll{display:none}
+  .crumb{flex-direction:column;align-items:flex-start;gap:0}
+  .crumb h2{white-space:nowrap}
+  .activef{margin:calc(var(--s2) * -1) 0 var(--s3)}
+
+  .selecting .tile .check{left:-5px;top:-5px;width:24px;height:24px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85),0 0 0 2px var(--bg)}
+  .selecting .tile[aria-pressed="true"] .check{box-shadow:0 0 0 2px var(--bg)}
+  .selecting .tile[aria-pressed="false"]{opacity:.6}
+  body.selecting .tabbar{display:none}
+  .head{align-items:center}
+
+  .tile .meta .chip.kind{display:none}
+  .types{margin:var(--s1) calc(var(--s6) * -1) 2px;padding:2px var(--s6)}
+  .cf-num{font-size:17px}
+
+  .crumb h2{font-size:var(--fs-2xl)}
+  .head .seg{display:none}
+
+  /* app-icon grid */
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s5) var(--s4)}
+  .tile{aspect-ratio:auto;background:transparent;color:var(--ink);padding:0;gap:var(--s2);border-radius:0;justify-content:flex-start}
+  .tile::after{display:none}
+  .tile:hover{transform:none;box-shadow:none}
+  .tile:active .ico{transform:scale(.94)}
+  .tile .ico{--s:100%;width:100%;height:auto;aspect-ratio:1;border-radius:24%;background:var(--tile-bg,var(--raise));transition:transform .15s var(--ease),background-color .3s;box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+  .tile .ico[data-mode="mono"]{font-size:26px}
+  .tile .ico img{width:60%;height:60%}
+  .grid.list .tile .ico img{width:66%;height:66%}
+  .tile .nm{font-size:var(--fs-xs);font-weight:500;width:100%;color:var(--ink)}
+  .tile .meta{top:-5px;right:-5px}
+  .tile .meta .chip{display:none}
+  .tile .meta .chip.count{display:inline-flex;background:var(--accent);color:var(--accent-ink);min-width:20px;height:20px;justify-content:center;padding:0 var(--s2);box-shadow:0 0 0 2px var(--bg);backdrop-filter:none}
+  .tile .meta .chip.count svg{display:none}
+  .tile .found{display:none}
+  .grid.list{border-radius:18px;background:var(--side)}
+  .grid.list .tile{padding:var(--s3) var(--s4);gap:var(--s3)}
+  .grid.list .tile:active{background:var(--raise)}
+  .grid.list .tile:active .ico{transform:none}
+  .grid.list .tile .ico{--s:42px;width:42px;height:42px;border-radius:11px}
+  .grid.list .tile .ico[data-mode="mono"]{font-size:17px}
+  .grid.list .tile .nm{font-size:var(--fs-lg)}
+  .grid.list .tile .meta .chip{display:none}
+  .grid.list .tile .meta .chip.count{display:inline-flex;background:var(--raise);color:var(--muted);box-shadow:none}
+  .grid.list .tile+.tile{box-shadow:inset 68px 1px 0 -67px var(--line)}
+
+  /* details as bottom sheet */
+  .sheet{inset:auto 0 0 0;width:100%;height:auto;max-height:calc(100dvh - 48px - env(safe-area-inset-top,0px));border-radius:24px 24px 0 0;border-width:1px 0 0;box-shadow:0 -12px 48px rgba(0,0,0,.5);padding-bottom:env(safe-area-inset-bottom,0px);touch-action:pan-y}
+  .sheet[open]{animation:inUp .32s var(--ease)}
+  .sheet.closing{animation:outDown .22s ease forwards}
+  .sheet.dragging{animation:none;transition:none}
+  @keyframes inUp{from{transform:translateY(100%)}}
+  @keyframes outDown{to{transform:translateY(100%)}}
+  .grab{display:block;width:38px;height:5px;border-radius:3px;background:var(--line-2);margin:var(--s2) auto 0;flex:none}
+  .ph{padding:var(--s4) var(--s3) var(--s4) var(--s5)}
+  .ph .close{background:var(--raise);border-radius:50%;width:32px;height:32px}
+  .pb{padding:0 var(--s4) var(--s5)}
+  .acct .actions .btn,.acc .actions .btn{flex:1;padding:var(--s3) var(--s3)}
+  .acc-h{padding:var(--s4)}
+
+  dialog.modal{width:100%;max-width:none;max-height:calc(100dvh - 40px);margin:auto 0 0;border-radius:24px 24px 0 0;border-width:1px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  dialog.modal[open]{animation:inUp .32s var(--ease)}
+
+  /* floating tab bar */
+  .tabbar{display:flex;position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 24px));align-items:center;justify-content:space-between;padding:var(--s2);border-radius:24px;background:rgba(36,37,42,.78);border:1px solid rgba(255,255,255,.07);backdrop-filter:saturate(1.6) blur(20px);-webkit-backdrop-filter:saturate(1.6) blur(20px);box-shadow:0 12px 32px rgba(0,0,0,.4)}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--faint);font-size:var(--fs-2xs);font-weight:500;padding:var(--s2) 0 var(--s1);border-radius:16px}
+  .tab svg{width:21px;height:21px}
+  .tab[aria-current="page"]{color:var(--ink)}
+  .tab.add{flex:none;width:52px;height:46px;margin:0 var(--s1);border-radius:16px;background:var(--accent);color:var(--accent-ink);justify-content:center;padding:0}
+  .tab.add svg{width:22px;height:22px}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:359px){.grid:not(.list){grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- phones and small tablets ----------
+   The app is a fixed column: header, scrolling list, then an opaque bar docked at the bottom.
+   Only the list scrolls, so nothing slides under the bottom bar or the browser's toolbar. */
+@media (max-width:860px){
+  body:has(#vault:not(.hidden)){height:100%;overflow:hidden;overscroll-behavior:none}
+  .app{position:fixed;inset:0;display:flex;flex-direction:column;height:auto;min-height:0}
+  .main{flex:1;min-height:0;display:flex;flex-direction:column}
+  .top{position:relative;flex:none;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .inner{padding:var(--s2) var(--s4) var(--s8)}
+  .tabbar,.bulkbar{position:relative;left:auto;right:auto;bottom:auto;transform:none;width:auto;flex:none;z-index:6;border-radius:0;border:0;border-top:1px solid var(--line);background:var(--side);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;padding:var(--s2) var(--s3) calc(var(--s2) + env(safe-area-inset-bottom,0px))}
+  .tabbar{justify-content:space-around}
+  .tab{max-width:96px;min-height:var(--control);justify-content:center}
+  .tab.add{height:var(--control);width:var(--control);}
+  .bulkbar{display:flex;gap:var(--s2);align-items:center}
+  .bulkbar.hidden{display:none}
+  .bulkbar .btn{min-height:var(--control);min-width:var(--control);padding:0 var(--s3)}
+  .bulkbar .btn:not(#bulkDone):not(.sure) span{display:none}
+  .bulk-n{flex:1;margin-left:var(--s2)}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .grid:not(.list){grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:var(--s5) var(--s4)}
+  .head{gap:var(--s3)}
+  .crumb{min-width:0}
+  .crumb h2{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .head-acts{flex:none}
+  .fitem{min-height:48px}
+}
+@media (max-width:520px){
+  .head-acts>.btn{min-width:var(--control-sm);padding:0 var(--s2)}
+  .head-acts>.btn span:not(.fcount){display:none}
+}
+@media (min-width:600px) and (max-width:860px){
+  .sheet,dialog.modal{width:min(560px,100%);margin:auto auto 0;left:0;right:0}
+}

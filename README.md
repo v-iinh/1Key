@@ -11,38 +11,59 @@
 3. Create a Firestore database in **Production mode**.
 4. Register a web app under **Project settings > General > Your apps**.
 
-### 2. Configure your deployment
+### 2. Install
 
-Copy `public/firebase-config.example.js` to `public/firebase-config.js`, then fill in the Firebase web app values and set `allowedEmail` to the verified Google account that should have access.
+You need [Node.js](https://nodejs.org) 20.19 or newer.
 
-`public/firebase-config.js` is gitignored but is included in your Hosting upload. These client settings, including the Firebase API key and allowed email, are not authorization secrets; Firestore rules enforce access.
+```bash
+npm install
+```
 
-### 3. Deploy Hosting and security rules together
+### 3. Configure your deployment
 
-Log in to Firebase once, then run the deployment script from the repository root:
+Copy `.env.example` to `.env.local`, then fill in the Firebase web app values and set `VITE_ALLOWED_EMAIL` to the verified Google account that should have access.
+
+`.env.local` is gitignored. Its values are built into the app, so they are visible to anyone who opens the site. These client settings, including the Firebase API key and allowed email, are not authorization secrets; Firestore rules enforce access.
+
+### 4. Deploy Hosting and security rules together
+
+Log in to Firebase once, then deploy from the repository root:
 
 ```bash
 npx firebase-tools login
-node scripts/deploy.mjs
+npm run deploy
 ```
 
-The script reads `projectId` and `allowedEmail` from `public/firebase-config.js`, generates a temporary Firestore rules file from `firestore.rules`, and deploys both Hosting and the matching rules to that project. Temporary files are removed afterward. Use this script rather than deploying `firebase.json` directly so the app and rules cannot get out of sync. To validate the config without deploying, run `node scripts/deploy.mjs --dry-run`.
+This builds the app into `dist/`, generates a temporary Firestore rules file from `firestore.rules` with your `VITE_ALLOWED_EMAIL`, and deploys both Hosting and the matching rules to the project in `.env.local`. Temporary files are removed afterward. Use this command rather than deploying `firebase.json` directly so the app and rules cannot get out of sync. To validate the config without deploying, run `npm run deploy:check`.
 
-The site will be available at `https://PROJECT_ID.web.app`. Check **Authentication > Settings > Authorized domains** and add the Hosting domain if Firebase has not added it automatically. After changing the config or app, run the same deploy script again.
+The site will be available at `https://PROJECT_ID.web.app`. Check **Authentication > Settings > Authorized domains** and add the Hosting domain if Firebase has not added it automatically. After changing the config or app, run `npm run deploy` again.
 
 Each self-hosted instance is restricted to the single verified email in its config. Other signed-in Google accounts cannot read or write its vault. Rules also bind the document path to the authenticated user ID, allow only the expected encrypted fields and version increments, and disallow deletes.
 
-## Local preview
+## Development
 
 ```bash
-node scripts/dev.mjs
+npm run dev        # Vite dev server with hot reload at http://localhost:5173
+npm run typecheck  # TypeScript, strict mode
+npm run lint       # ESLint
+npm run build      # production build into dist/
+npm run emulate    # build, then serve dist/ with the Firebase Hosting emulator (real security headers)
 ```
 
-The script reads `projectId` from `public/firebase-config.js` and starts the Hosting emulator for that project. Open `http://127.0.0.1:5000`. Hosting is local, but authentication and Firestore still use the configured Firebase project. Add `localhost` and `127.0.0.1` under **Authentication > Settings > Authorized domains** for local sign-in.
+Authentication and Firestore always use the project in `.env.local`, even locally. Add `localhost` and `127.0.0.1` under **Authentication > Settings > Authorized domains** for local sign-in.
+
+### How the code is organised
+
+- `src/main.tsx` starts the app; `src/App.tsx` picks the screen (loading, sign-in, unlock, vault).
+- `src/lib/` is plain TypeScript with no React: encryption (`crypto.ts`), the vault and its saving, cache and migration (`vault/`), item types (`items.ts`), filtering and grouping (`filters.ts`), CSV (`csv.ts`), icon and colour helpers (`look.ts`, `iconCache.ts`), passwords (`password.ts`), and the notification and toast stores.
+- `src/hooks/` holds the sign-in/unlock flow (`useSession.ts`), every change to the vault (`useVaultActions.ts`), and small UI hooks (dialogs, shortcuts, idle lock, swipe to close).
+- `src/state/` holds the vault screen's shared UI state (current page, filters, selection, open sheet and dialog).
+- `src/components/` is split into `common/` (icons, buttons, dialog shell), `screens/`, `vault/`, `details/`, `filters/` and `dialogs/`.
+- `src/styles/` is the stylesheet in ordered files; later files deliberately override earlier ones, so keep the import order in `index.css`.
 
 ## First use
 
-1. Open your deployed Hosting URL and sign in with the Google account configured as `allowedEmail`.
+1. Open your deployed Hosting URL and sign in with the Google account configured as `VITE_ALLOWED_EMAIL`.
 2. Create a master password. It encrypts the vault on this device and cannot be recovered if lost.
 3. On a phone, use **Add to Home Screen** to install the site.
 
@@ -66,18 +87,19 @@ The script reads `projectId` from `public/firebase-config.js` and starts the Hos
 
 ## Security notes
 
-- Keep `public/firebase-config.js` out of version control. The repository provides `public/firebase-config.example.js` for setup.
+- Keep `.env.local` out of version control (it is gitignored). The repository provides `.env.example` for setup.
 - Restrict the Firebase API key to your Hosting domain in Google Cloud Console.
 - Set up a billing budget alert and keep an encrypted Firestore backup.
 - This project has not been independently audited. For critical accounts, consider a mature password manager such as Bitwarden or KeePassXC.
 
 ## Project files
 
-- `public/firebase-config.example.js`: safe config template to copy and fill in locally.
-- `public/firebase-config.js`: per-instance Firebase config and allowed email; gitignored.
-- `scripts/dev.mjs`: starts the local Hosting emulator using the configured project.
-- `scripts/deploy.mjs`: generates the configured rules and deploys Hosting plus Firestore rules.
+- `.env.example`: config template; copy it to `.env.local` and fill it in.
+- `index.html`, `src/`: the React + TypeScript app (see **How the code is organised**).
+- `public/`: files served as-is: the favicons, home-screen icons and `site.webmanifest`.
+- `scripts/deploy.mjs`: generates the configured rules and deploys Hosting plus Firestore rules (`npm run deploy`).
+- `scripts/emulate.mjs`: serves the production build with the Hosting emulator (`npm run emulate`).
+- `scripts/lib/env.mjs`: reads and validates `.env.local` for both scripts.
 - `firestore.rules`: source rules template; the deploy script substitutes the configured email.
-- `firebase.json`: Hosting configuration and security headers.
-- `public/favicon.svg`, `public/favicon.ico`: the 1Key mark for browser tabs (SVG, with a 16/32/48px ICO fallback).
-- `public/apple-touch-icon.png`, `public/icon-192.png`, `public/icon-512.png`, `public/icon-maskable-512.png`, `public/site.webmanifest`: home-screen icons and app manifest, so 1Key can be added to a phone’s home screen and opens full screen.
+- `firebase.json`: Hosting configuration (serves `dist/`) and security headers.
+- `vite.config.ts`, `tsconfig*.json`, `eslint.config.js`: build, type-checking and lint settings.
