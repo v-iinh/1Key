@@ -110,8 +110,11 @@ function customFromText(text: string): CustomField[] {
     const parsed = JSON.parse(text) as unknown;
     if (Array.isArray(parsed)) {
       return parsed
-        .filter((f): f is { label?: unknown; value?: unknown; hidden?: unknown } => !!f && typeof f === 'object')
-        .map(f => ({ id: crypto.randomUUID(), label: String(f.label ?? ''), value: String(f.value ?? ''), hidden: f.hidden === true }))
+        .filter((f): f is { label?: unknown; value?: unknown; hidden?: unknown; kind?: unknown } => !!f && typeof f === 'object')
+        .map(f => ({
+          id: crypto.randomUUID(), label: String(f.label ?? ''), value: String(f.value ?? ''), hidden: f.hidden === true,
+          ...(f.kind === 'expiry' ? { kind: 'expiry' as const } : {}),
+        }))
         .filter(f => f.label || f.value);
     }
   } catch {
@@ -125,7 +128,9 @@ function customFromText(text: string): CustomField[] {
 
 function customToText(item: VaultItem): string {
   const fields = filledCustomFields(item);
-  return fields.length ? JSON.stringify(fields.map(f => ({ label: f.label, value: f.value, ...(f.hidden ? { hidden: true } : {}) }))) : '';
+  return fields.length
+    ? JSON.stringify(fields.map(f => ({ label: f.label, value: f.value, ...(f.hidden ? { hidden: true } : {}), ...(f.kind ? { kind: f.kind } : {}) })))
+    : '';
 }
 
 export interface CsvReadResult {

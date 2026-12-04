@@ -1,4 +1,3 @@
-import { useConfirmTap } from '../../hooks/useConfirmTap';
 import { useVaultActions } from '../../hooks/useVaultActions';
 import { summary, TYPES, typeOf } from '../../lib/items';
 import { useVaultUI } from '../../state/vaultUI';
@@ -9,7 +8,6 @@ import { DialogHeader, Modal } from '../common/Modal';
 export function ItemSettingsDialog({ itemId }: { itemId: string }) {
   const ui = useVaultUI();
   const actions = useVaultActions();
-  const removal = useConfirmTap();
   const item = ui.entries.find(e => e.id === itemId);
   if (!item) return null;
 
@@ -30,8 +28,8 @@ export function ItemSettingsDialog({ itemId }: { itemId: string }) {
         </div>
         <h4 className="glabel">Danger zone</h4>
         <div className="flist danger" id="isetDanger">
-          <ChoiceRow icon="trash" danger armed={removal.armed} label={removal.armed ? 'Tap again to delete' : 'Delete'}
-            onClick={() => removal.confirm(() => { ui.closeDialog(); void actions.deleteItem(item.id); })} />
+          <ChoiceRow icon="trash" danger label="Move to Trash" value="Kept 7 days"
+            onClick={() => { ui.closeDialog(); void actions.deleteItem(item.id); }} />
         </div>
       </div>
     </Modal>

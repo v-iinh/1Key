@@ -107,7 +107,7 @@ export function FilterPanel() {
               <div className="checks">
                 {FLAGS.filter(flag => !flag.folderOnly || folder).map(flag => {
                   const count = flag.k === 'archived'
-                    ? groupKeyCount(context.entries.filter(e => e.archived && e.folder === folder && passesFilters(e, context, 'flags')))
+                    ? groupKeyCount(context.entries.filter(e => e.archived && !e.deletedAt && e.folder === folder && passesFilters(e, context, 'flags')))
                     : tilesFor(context, 'flags', context.tests[flag.k]);
                   const header = flag.group !== lastGroup ? flag.group : null;
                   lastGroup = flag.group;

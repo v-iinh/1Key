@@ -1,6 +1,6 @@
 import { useItemLook } from '../../hooks/useItemLook';
 import type { ItemGroup } from '../../lib/filters';
-import { summary, TYPES } from '../../lib/items';
+import { summary, trashTimeLeft, TYPES } from '../../lib/items';
 import { paintProps } from '../../lib/look';
 import { groupColor, groupIcon } from '../../lib/groupLook';
 import { useVaultUI } from '../../state/vaultUI';
@@ -10,7 +10,7 @@ import { ItemIcon } from '../common/ItemIcon';
 /** One tile: a name and every item under it. Opens the details sheet, or toggles selection in select mode. */
 export function Tile({ group }: { group: ItemGroup }) {
   const ui = useVaultUI();
-  const look = useItemLook(group.name, groupIcon(ui.entries, group.k), groupColor(ui.entries, group.k));
+  const look = useItemLook(group.name, groupIcon(ui.all, group.k), groupColor(ui.all, group.k));
   const q = ui.query.trim().toLowerCase();
   const multiple = group.accts.length > 1;
   const isPicked = group.accts.every(a => ui.picked.has(a.id));
@@ -44,7 +44,11 @@ export function Tile({ group }: { group: ItemGroup }) {
       <ItemIcon look={look} />
       <span className="tx">
         <span className="nm">{group.name}</span>
-        <span className="sub">{multiple ? `${group.accts.length} ${group.type === 'login' ? 'accounts' : 'items'}` : summary(group.accts[0])}</span>
+        <span className="sub">
+          {ui.view === 'trash'
+            ? trashTimeLeft(group.accts.reduce((a, b) => ((a.deletedAt ?? 0) < (b.deletedAt ?? 0) ? a : b)))
+            : multiple ? `${group.accts.length} ${group.type === 'login' ? 'accounts' : 'items'}` : summary(group.accts[0])}
+        </span>
       </span>
       <span className="meta">
         <span className="chip kind" title={TYPES[group.type].label}><Icon name={TYPES[group.type].icon} /></span>

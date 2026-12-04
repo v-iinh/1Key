@@ -1,9 +1,25 @@
+import { useMemo } from 'react';
+import { vaultAlerts, seenAlertsStore } from '../lib/alerts';
 import { useStore } from '../lib/createStore';
 import { noticesStore } from '../lib/notices';
+import { useVaultUI } from '../state/vaultUI';
 
-/** Unread notifications, and whether any of them is a problem (red) rather than just information (blue). */
-export function useNoticeBadge() {
+/**
+ * The Console badge: unread errors plus notifications you haven't seen. Red when something needs attention
+ * (an error, or an expired item), blue when it's only information.
+ */
+export function useConsoleBadge() {
+  const { entries, trash } = useVaultUI();
   const notices = useStore(noticesStore);
-  const unread = notices.filter(n => !n.read);
-  return { unread: unread.length, hasProblems: unread.some(n => n.level !== 'info') };
+  const seen = useStore(seenAlertsStore);
+  const alerts = useMemo(() => vaultAlerts(entries, trash), [entries, trash]);
+  const unreadErrors = notices.filter(n => !n.read);
+  const unseenAlerts = alerts.filter(a => !seen.has(a.id));
+  return {
+    alerts,
+    unseenAlerts: unseenAlerts.length,
+    unreadErrors: unreadErrors.length,
+    count: unreadErrors.length + unseenAlerts.length,
+    urgent: unreadErrors.some(n => n.level !== 'info') || unseenAlerts.some(a => a.level === 'error'),
+  };
 }

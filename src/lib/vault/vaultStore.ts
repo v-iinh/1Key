@@ -93,6 +93,7 @@ export async function changeMasterPassword(currentPassword: string, newPassword:
     await reloadAfterConflict();
     return 'failed';
   }
+  keyChangeListeners.forEach(listener => listener());
   return 'changed';
 }
 
@@ -102,7 +103,8 @@ export async function changeMasterPassword(currentPassword: string, newPassword:
  */
 export async function encryptCurrentItems(): Promise<VaultDoc | null> {
   if (!session) return null;
-  const { iv, data } = await encryptJson(session.key, vaultStore.get());
+  // the Trash isn't backed up: deleted items stay deleted
+  const { iv, data } = await encryptJson(session.key, vaultStore.get().filter(e => !e.deletedAt));
   return { salt: toBase64(session.salt), iv: toBase64(iv), data: toBase64(data), iter: session.iterations, version: session.version };
 }
 
@@ -110,6 +112,26 @@ export async function encryptCurrentItems(): Promise<VaultDoc | null> {
 export async function decryptBackupItems(doc: Pick<VaultDoc, 'salt' | 'iv' | 'data' | 'iter'>, password: string): Promise<VaultItem[]> {
   const key = await deriveKey(password, fromBase64(doc.salt), doc.iter || KEY_ITERATIONS);
   return decryptVault(key, { ...doc, version: 0 });
+}
+
+/** Encrypts any value with the unlocked vault's key (for data kept on this device, like the activity log). */
+export async function encryptWithVaultKey(value: unknown): Promise<{ iv: string; data: string } | null> {
+  if (!session) return null;
+  const { iv, data } = await encryptJson(session.key, value);
+  return { iv: toBase64(iv), data: toBase64(data) };
+}
+
+/** The reverse of encryptWithVaultKey. Throws if it was encrypted with another key. */
+export async function decryptWithVaultKey<T>(sealed: { iv: string; data: string }): Promise<T> {
+  if (!session) throw new Error('The vault is locked');
+  return decryptJson<T>(session.key, sealed.iv, sealed.data);
+}
+
+/** Called after the key changes (master password change), so data sealed with the old key can be re-sealed. */
+const keyChangeListeners = new Set<() => void>();
+export function onVaultKeyChange(listener: () => void): () => void {
+  keyChangeListeners.add(listener);
+  return () => keyChangeListeners.delete(listener);
 }
 
 /** Forgets the key and the decrypted items. */

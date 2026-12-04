@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useBodyClass } from '../../hooks/useBodyClass';
 import { useIdleLock } from '../../hooks/useIdleLock';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
+import { useVaultActions } from '../../hooks/useVaultActions';
+import { TRASH_DAYS } from '../../lib/items';
 import { useVaultUI } from '../../state/vaultUI';
 import { DetailsSheet } from '../details/DetailsSheet';
 import { DialogHost } from '../dialogs/DialogHost';
@@ -25,7 +27,15 @@ export function VaultScreen() {
   useBodyClass('selecting', ui.selecting);
   // While Notifications or Database is open, its sidebar row carries the yellow marker instead of the current page.
   const tool = ui.dialog?.kind;
-  useBodyClass('tool-open', tool === 'notifications' || tool === 'database' || tool === 'settings' || tool === 'changePassword');
+  useBodyClass('tool-open', tool === 'console' || tool === 'database' || tool === 'settings' || tool === 'changePassword');
+
+  // Items in the Trash for a week are deleted for good: checked on unlock, then every hour.
+  const { purgeTrash } = useVaultActions();
+  useEffect(() => {
+    void purgeTrash();
+    const timer = setInterval(() => void purgeTrash(), 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [purgeTrash]);
 
   useEffect(() => {
     if (matchMedia(DESKTOP).matches) searchRef.current?.focus();
@@ -51,6 +61,9 @@ export function VaultScreen() {
           <div className="scroll">
             <div className="inner">
               <ViewHeader />
+              {ui.view === 'trash' && ui.trash.length > 0 && (
+                <p className="viewnote" id="trashNote">Deleted items stay here for {TRASH_DAYS} days, then they’re removed for good. Open one to restore it.</p>
+              )}
               <ActiveFilters />
               <TypeChips />
               <ItemGrid />

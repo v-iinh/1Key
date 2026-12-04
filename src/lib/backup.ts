@@ -48,11 +48,11 @@ export interface RestorePlan {
 /** Decrypts a backup and works out what restoring it would add. Throws if the password is wrong. */
 export async function planRestore(file: BackupFile, password: string, entries: VaultItem[]): Promise<RestorePlan> {
   const restored = await decryptBackupItems(file, password);
-  const known = new Set(entries.map(itemIdentity));
+  const known = new Set(entries.filter(e => !e.deletedAt).map(itemIdentity));
   const ids = new Set(entries.map(e => e.id));
   const items: VaultItem[] = [];
   let duplicates = 0;
-  for (const item of restored) {
+  for (const item of restored.filter(e => !e.deletedAt)) {
     const identity = itemIdentity(item);
     if (known.has(identity)) {
       duplicates++;

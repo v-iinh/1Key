@@ -92,6 +92,14 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
         return;
       }
     }
+    for (const input of document.querySelectorAll<HTMLInputElement>('#f-custom input[data-expiry]')) {
+      const month = Number(input.value.slice(0, 2));
+      if (input.value && (input.value.length !== 5 || month < 1 || month > 12)) {
+        input.setCustomValidity('Use MM/YY, such as 08/29.');
+        input.reportValidity();
+        return;
+      }
+    }
     const name = subject.trim();
     if (!name) return;
     const data: Omit<VaultItem, 'id'> = { type, subject: name, notes: notes.trim(), updated: Date.now() };

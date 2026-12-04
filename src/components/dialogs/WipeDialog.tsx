@@ -21,7 +21,7 @@ export function WipeDialog({ onClose, onWiped }: WipeDialogProps) {
   const actions = useVaultActions();
   const [typed, setTyped] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const count = ui.entries.length;
+  const count = ui.entries.length + ui.trash.length;
   const archived = ui.entries.filter(e => e.archived).length;
   const matches = count > 0 && normalize(typed) === normalize(SENTENCE);
 
@@ -35,7 +35,7 @@ export function WipeDialog({ onClose, onWiped }: WipeDialogProps) {
   };
 
   const info = count
-    ? `Removes ${plural(count, 'item', 'items')}${archived ? `, including ${archived} archived,` : ''} from this device and Firebase. This can’t be undone.`
+    ? `Removes ${plural(count, 'item', 'items')}${archived ? `, including ${archived} archived,` : ''}${ui.trash.length ? `${archived ? '' : ','} and the Trash` : ''} from this device and Firebase. This can’t be undone.`
     : 'Your vault is already empty.';
 
   return (

@@ -2,9 +2,10 @@ import { GoogleAuthProvider, getRedirectResult, onAuthStateChanged, signInWithPo
 import { getDoc } from 'firebase/firestore';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { allowedEmail, KEY_ITERATIONS } from '../config';
+import { loadActivity, logActivity } from '../lib/activity';
 import { auth, vaultRef } from '../lib/firebase';
 import { notify } from '../lib/notices';
-import { describe, errorCode } from '../lib/text';
+import { describe, errorCode, plural } from '../lib/text';
 import { clearClipboardNow } from '../lib/clipboard';
 import { clearVaultCache, readCachedVault } from '../lib/vault/sessionCache';
 import { toVaultDoc } from '../lib/vault/types';
@@ -102,6 +103,7 @@ export function useSession() {
             if (fresh && known && fresh.version === known.version && fresh.iv === known.iv) return;
             const result = await applyRemoteUpdate(fresh);
             if (result === 'lock') lockNow();
+            else if (result === 'updated') logActivity('Loaded newer changes from another device', 'restore');
             else if (!isUnlocked()) setHasVault(!!fresh);
           })
           .catch(error => {
@@ -165,9 +167,14 @@ export function useSession() {
       if (password.length < 8) return { error: 'Use at least 8 characters.' };
       if (password !== confirm) return { error: 'The passwords do not match.' };
       if (!(await createVault(password))) return { error: 'Could not create the vault. Check your connection.' };
+      await loadActivity();
+      logActivity('Created the vault', 'shield');
     } else {
       try {
         await unlockVault(password);
+        await loadActivity();
+        const wrong = failedUnlocks.current;
+        logActivity(wrong ? `Unlocked after ${plural(wrong, 'wrong master password', 'wrong master passwords')}` : 'Unlocked', wrong ? 'alert' : 'unlock');
         failedUnlocks.current = 0;
       } catch {
         failedUnlocks.current++;

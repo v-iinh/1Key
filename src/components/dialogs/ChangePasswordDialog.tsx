@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react';
+import { logActivity } from '../../lib/activity';
 import { notify } from '../../lib/notices';
 import { passwordStrength, STRENGTH_LABELS } from '../../lib/password';
 import { toast } from '../../lib/toast';
@@ -45,6 +46,7 @@ export function ChangePasswordDialog() {
     if (result === 'failed') return setError('The password wasn’t changed. Nothing was lost; try again.');
     ui.closeDialog();
     toast('Master password changed');
+    logActivity('Changed the master password', 'key');
     notify('info', 'Master password changed', 'Other devices will ask for the new password the next time they unlock.');
   };
 

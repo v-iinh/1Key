@@ -26,11 +26,6 @@ export function characterKinds(password: string): number {
   return [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(r => r.test(password)).length;
 }
 
-/** The weak-password check used by the filter. */
-export function isWeakPassword(password: string): boolean {
-  return password.length < 10 || (characterKinds(password) < 3 && password.length < 16);
-}
-
 export type Strength = 0 | 1 | 2 | 3 | 4;
 export const STRENGTH_LABELS = ['', 'Weak', 'Fair', 'Good', 'Strong'] as const;
 

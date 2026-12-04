@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, type MouseEvent, type SyntheticEvent } 
 import { useItemLook } from '../../hooks/useItemLook';
 import { useSheetDrag } from '../../hooks/useSheetDrag';
 import { groupColor, groupIcon } from '../../lib/groupLook';
-import { TYPES } from '../../lib/items';
+import { trashTimeLeft, TYPES } from '../../lib/items';
 import { paintProps } from '../../lib/look';
 import { useVaultUI } from '../../state/vaultUI';
 import { Button, IconButton } from '../common/Buttons';
@@ -37,7 +37,7 @@ export function DetailsSheet() {
     if (!group) closeSheet();
   }, [group, closeSheet]);
 
-  const look = useItemLook(group?.name ?? '', groupIcon(ui.entries, openKey ?? ''), groupColor(ui.entries, openKey ?? ''));
+  const look = useItemLook(group?.name ?? '', groupIcon(ui.all, openKey ?? ''), groupColor(ui.all, openKey ?? ''));
 
   const onCancel = (e: SyntheticEvent) => {
     e.preventDefault(); // Esc: animate out instead of closing at once
@@ -55,7 +55,7 @@ export function DetailsSheet() {
       group.accts.length > 1 ? `${group.accts.length} ${TYPES[group.type].plural.toLowerCase()}` : TYPES[group.type].label,
       group.archived ? 'Archived' : '',
       folders.length === 1 ? `in ${folders[0]}` : folders.length > 1 ? `in ${folders.length} folders` : '',
-    ].filter(Boolean).join(', ')
+    ].filter(Boolean).join(', ') + (ui.view === 'trash' ? `. ${trashTimeLeft(group.accts[0])}` : '')
     : '';
 
   return (
@@ -69,14 +69,14 @@ export function DetailsSheet() {
               <h3 id="sheetTitle">{group.name}</h3>
               <p>{subtitle}</p>
             </div>
-            <IconButton icon="image" label="Icon and color" onClick={() => ui.openDialog({ kind: 'look', groupKey: group.k })} />
+            {ui.view !== 'trash' && <IconButton icon="image" label="Icon and color" onClick={() => ui.openDialog({ kind: 'look', groupKey: group.k })} />}
             <IconButton icon="close" label="Close" extraClass="close" onClick={dismiss} />
           </div>
           <div className="pb">
             {group.accts.length > 1
               ? <Accordion items={group.accts} />
               : <section className="acct"><AccountBody item={group.accts[0]} /></section>}
-            {ui.view !== 'archived' && group.type !== 'note' && (
+            {ui.view !== 'archived' && ui.view !== 'trash' && group.type !== 'note' && (
               <Button variant="ghost addmore" icon="plus" onClick={() => ui.openDialog({ kind: 'item', subject: group.name, type: group.type })}>
                 {`Add another ${TYPES[group.type].noun} here`}
               </Button>

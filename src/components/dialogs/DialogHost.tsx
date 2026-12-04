@@ -1,5 +1,6 @@
 import { useVaultUI } from '../../state/vaultUI';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
+import { ConsoleDialog } from './ConsoleDialog';
 import { DatabaseDialog } from './DatabaseDialog';
 import { FolderSettingsDialog } from './FolderSettingsDialog';
 import { FoldersSheet } from './FoldersSheet';
@@ -8,7 +9,6 @@ import { ItemSettingsDialog } from './ItemSettingsDialog';
 import { LookDialog } from './LookDialog';
 import { MergeFoldersDialog } from './MergeFoldersDialog';
 import { MoveFolderDialog } from './MoveFolderDialog';
-import { NotificationsDialog } from './NotificationsDialog';
 import { RenameFolderDialog } from './RenameFolderDialog';
 import { SettingsDialog } from './SettingsDialog';
 
@@ -25,7 +25,7 @@ export function DialogHost() {
     case 'renameFolder': return <RenameFolderDialog />;
     case 'mergeFolders': return <MergeFoldersDialog />;
     case 'folders': return <FoldersSheet />;
-    case 'notifications': return <NotificationsDialog />;
+    case 'console': return <ConsoleDialog tab={dialog.tab} />;
     case 'database': return <DatabaseDialog />;
     case 'settings': return <SettingsDialog />;
     case 'changePassword': return <ChangePasswordDialog />;

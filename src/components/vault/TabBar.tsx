@@ -18,7 +18,7 @@ export function TabBar() {
       <button className="tab add" type="button" id="addBtnM" aria-label="Add item" onClick={() => ui.openDialog({ kind: 'item' })}>
         <Icon name="plus" />
       </button>
-      <button className="tab" type="button" id="foldersBtnM" aria-current={current(!!folderOf(ui.view))} onClick={() => ui.openDialog({ kind: 'folders' })}>
+      <button className="tab" type="button" id="foldersBtnM" aria-current={current(!!folderOf(ui.view) || ui.view === 'trash')} onClick={() => ui.openDialog({ kind: 'folders' })}>
         <Icon name="folder" w={1.8} />Folders
       </button>
       <button className="tab" type="button" id="lockNowM" onClick={lockNow}>

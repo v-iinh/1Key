@@ -1,3 +1,4 @@
+import { logActivity } from './activity';
 import { createStore } from './createStore';
 
 /**
@@ -22,7 +23,9 @@ function readAutoLock(): AutoLockMinutes {
 export const autoLockStore = createStore<AutoLockMinutes>(readAutoLock());
 
 export function setAutoLock(minutes: AutoLockMinutes): void {
+  if (minutes === autoLockStore.get()) return;
   autoLockStore.set(minutes);
+  logActivity(`Set auto-lock to ${autoLockLabel(minutes)}`, 'lock');
   try {
     localStorage.setItem(AUTO_LOCK_KEY, String(minutes));
   } catch {

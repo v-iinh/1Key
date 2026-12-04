@@ -9,7 +9,9 @@ const SHEET_CLOSE_MS = 200;
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export function VaultUIProvider({ children }: { children: ReactNode }) {
-  const entries = useStore(vaultStore);
+  const all = useStore(vaultStore);
+  const entries = useMemo(() => all.filter(e => !e.deletedAt), [all]);
+  const trash = useMemo(() => all.filter(e => e.deletedAt), [all]);
   const [view, setViewState] = useState<View>('all');
   const [layout, setLayout] = useLocalStorage<Layout>('1key.layout', 'grid', v => (v === 'list' ? 'list' : 'grid'));
   const [query, setQuery] = useState('');
@@ -77,8 +79,8 @@ export function VaultUIProvider({ children }: { children: ReactNode }) {
   const openDialog = useCallback((next: DialogState) => setDialog(next), []);
   const closeDialog = useCallback(() => setDialog(null), []);
 
-  const tests = useMemo(() => buildFlagTests(entries), [entries]);
-  const context = useMemo<ViewContext>(() => ({ entries, view, filters, query, tests }), [entries, view, filters, query, tests]);
+  const tests = useMemo(() => buildFlagTests(view === 'trash' ? trash : entries), [view, trash, entries]);
+  const context = useMemo<ViewContext>(() => ({ entries: all, view, filters, query, tests }), [all, view, filters, query, tests]);
   const groups = useMemo(() => visibleGroups(context), [context]);
   const folders = useMemo(() => folderNames(entries), [entries]);
 
@@ -96,7 +98,7 @@ export function VaultUIProvider({ children }: { children: ReactNode }) {
   }, [groups, selecting]);
 
   const ui: VaultUI = {
-    entries, view, setView, layout, setLayout, query, setQuery, filters, setFilters, clearFilters, filterOpen, setFilterOpen,
+    entries, trash, all, view, setView, layout, setLayout, query, setQuery, filters, setFilters, clearFilters, filterOpen, setFilterOpen,
     context, groups, folders, selecting, setSelecting, picked, setPicked,
     openKey, openSheet, closeSheet, sheetClosing, openAccount, setOpenAccount,
     dialog, openDialog, closeDialog,

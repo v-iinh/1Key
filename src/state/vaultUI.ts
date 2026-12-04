@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { FilterState, ItemGroup, View, ViewContext } from '../lib/filters';
+import type { ConsoleTab } from '../components/dialogs/ConsoleDialog';
 import type { ItemType, VaultItem } from '../lib/items';
 
 export type Layout = 'grid' | 'list';
@@ -14,7 +15,7 @@ export type DialogState =
   | { kind: 'renameFolder' }
   | { kind: 'mergeFolders' }
   | { kind: 'folders' }
-  | { kind: 'notifications' }
+  | { kind: 'console'; tab?: ConsoleTab }
   | { kind: 'database' }
   | { kind: 'settings' }
   | { kind: 'changePassword' };
@@ -23,7 +24,12 @@ export type DialogState =
 export type OpenAccount = string | false | null;
 
 export interface VaultUI {
+  /** every item outside the Trash */
   entries: VaultItem[];
+  /** items in the Trash */
+  trash: VaultItem[];
+  /** everything, Trash included (for looks shared by a name) */
+  all: VaultItem[];
   view: View;
   setView: (view: View) => void;
   layout: Layout;

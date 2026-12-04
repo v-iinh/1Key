@@ -13,6 +13,8 @@ export interface CustomField {
   value: string;
   /** shown as dots until revealed, and wiped from the clipboard after copying */
   hidden?: boolean;
+  /** "expiry": an MM/YY date that the Expired / Expiring soon filters and notifications use */
+  kind?: 'expiry';
 }
 
 export interface VaultItem {
@@ -33,6 +35,60 @@ export interface VaultItem {
   archived?: boolean;
   primary?: boolean;
   updated?: number;
+  /** In the Trash since this time (ms). Removed for good TRASH_DAYS later. */
+  deletedAt?: number;
+}
+
+/** Items stay in the Trash this long before they're deleted for good. */
+export const TRASH_DAYS = 7;
+const DAY_MS = 864e5;
+
+/** When a trashed item will be deleted for good. */
+export function purgeTime(item: VaultItem): number {
+  return (item.deletedAt ?? 0) + TRASH_DAYS * DAY_MS;
+}
+
+/** "Deleted for good in 3 days", for the Trash. */
+export function trashTimeLeft(item: VaultItem, now = Date.now()): string {
+  const days = Math.ceil((purgeTime(item) - now) / DAY_MS);
+  if (days <= 1) {
+    const hours = Math.max(1, Math.ceil((purgeTime(item) - now) / 36e5));
+    return hours >= 24 ? 'Deleted for good tomorrow' : `Deleted for good in ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  }
+  return `Deleted for good in ${days} days`;
+}
+
+/** Items stay in "Expiring soon" for this many days before their expiry date. */
+export const EXPIRING_SOON_DAYS = 90;
+
+/** The end of an MM/YY month, or null if the text isn't MM/YY. */
+export function endOfMonth(mmYY: string): Date | null {
+  const m = /^(\d{2})\/(\d{2})$/.exec(mmYY.trim());
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return null;
+  return new Date(2000 + Number(m[2]), Number(m[1]), 0, 23, 59, 59);
+}
+
+/** A custom field holding an expiry date: added as "Expires", or imported with a label like "Expiry". */
+export function isExpiryField(field: CustomField): boolean {
+  return field.kind === 'expiry' || (/^(expires?|expiry|expiration|expiration date|valid until)$/i.test(field.label.trim()) && !!endOfMonth(field.value));
+}
+
+/** The earliest expiry date on an item: a card's Expires field, or an "Expires" custom field. */
+export function itemExpiry(item: VaultItem): Date | null {
+  const dates = [
+    typeOf(item) === 'card' ? endOfMonth(item.fields?.exp ?? '') : null,
+    ...(item.custom ?? []).filter(isExpiryField).map(f => endOfMonth(f.value)),
+  ].filter((d): d is Date => !!d);
+  return dates.length ? new Date(Math.min(...dates.map(d => d.getTime()))) : null;
+}
+
+export type ExpiryStatus = 'expired' | 'soon' | null;
+
+export function expiryStatus(item: VaultItem, now = Date.now()): ExpiryStatus {
+  const end = itemExpiry(item)?.getTime();
+  if (end == null) return null;
+  if (end < now) return 'expired';
+  return end - now < EXPIRING_SOON_DAYS * DAY_MS ? 'soon' : null;
 }
 
 export type FormatKey = 'card' | 'exp' | 'ssn' | 'd4' | 'd8' | 'd9' | 'd17';

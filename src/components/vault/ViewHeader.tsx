@@ -1,3 +1,5 @@
+import { useConfirmTap } from '../../hooks/useConfirmTap';
+import { useVaultActions } from '../../hooks/useVaultActions';
 import { filterCount, folderOf, inCurrentView, isArchivedMode, isNarrowing } from '../../lib/filters';
 import { useVaultUI } from '../../state/vaultUI';
 import { Icon } from '../common/Icon';
@@ -19,7 +21,9 @@ function useCountLabel(): string {
 export function ViewHeader() {
   const ui = useVaultUI();
   const folder = folderOf(ui.view);
-  const title = ui.view === 'archived' ? 'Archived' : folder ?? 'All items';
+  const title = ui.view === 'archived' ? 'Archived' : ui.view === 'trash' ? 'Trash' : folder ?? 'All items';
+  const actions = useVaultActions();
+  const emptying = useConfirmTap();
   const count = useCountLabel();
   const activeFilters = filterCount(ui.view, ui.filters);
 
@@ -30,6 +34,13 @@ export function ViewHeader() {
         <button className={folder ? 'btn ghost sm' : 'btn ghost sm hidden'} type="button" id="folderSettings" aria-label="Folder settings" onClick={() => ui.openDialog({ kind: 'folderSettings' })}>
           <Icon name="gear" /><span>Settings</span>
         </button>
+        {ui.view === 'trash' && ui.trash.length > 0 && (
+          <button className={emptying.armed ? 'btn danger sm sure' : 'btn ghost danger-ghost sm'} type="button" id="emptyTrash"
+            aria-label={emptying.armed ? 'Tap again to empty the Trash' : 'Empty Trash'}
+            onClick={() => emptying.confirm(actions.emptyTrash)}>
+            <Icon name="trash" /><span>{emptying.armed ? 'Empty Trash?' : 'Empty'}</span>
+          </button>
+        )}
         <button
           className="btn ghost sm"
           type="button"

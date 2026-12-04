@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useNoticeBadge } from '../../hooks/useNoticeBadge';
+import { useConsoleBadge } from '../../hooks/useNoticeBadge';
 import { lockNow } from '../../hooks/useSession';
 import type { View } from '../../lib/filters';
 import { plural } from '../../lib/text';
@@ -22,7 +22,7 @@ function NavButton({ view, icon, children, title }: { view: View; icon: IconName
 
 export function Sidebar() {
   const ui = useVaultUI();
-  const { unread, hasProblems } = useNoticeBadge();
+  const badge = useConsoleBadge();
   const active = ui.entries.filter(e => !e.archived).length;
   const archived = ui.entries.length - active;
   const tool = ui.dialog?.kind;
@@ -38,6 +38,7 @@ export function Sidebar() {
         <div className="nav-h">Vault</div>
         <NavButton view="all" icon="grid">All items<span className="n" id="nAll">{active || ''}</span></NavButton>
         <NavButton view="archived" icon="archive">Archived<span className="n" id="nArch">{archived || ''}</span></NavButton>
+        <NavButton view="trash" icon="trash">Trash<span className="n" id="nTrash">{ui.trash.length || ''}</span></NavButton>
       </nav>
 
       <nav className={ui.folders.length ? 'navgroup' : 'navgroup hidden'} id="folderNav" aria-label="Folders">
@@ -59,10 +60,10 @@ export function Sidebar() {
 
       <div className="navgroup">
         <div className="nav-h">Tools</div>
-        <button className={tool === 'notifications' ? 'nav active' : 'nav'} type="button" id="notifBtn" onClick={() => ui.openDialog({ kind: 'notifications' })}>
-          <Icon name="bell" w={NAV_STROKE} />Notifications
-          <span className={['badge', !unread && 'hidden', !hasProblems && 'info'].filter(Boolean).join(' ')} id="notifCount">
-            {unread > 99 ? '99+' : String(unread)}
+        <button className={tool === 'console' ? 'nav active' : 'nav'} type="button" id="consoleBtn" onClick={() => ui.openDialog({ kind: 'console' })}>
+          <Icon name="terminal" w={NAV_STROKE} />Console
+          <span className={['badge', !badge.count && 'hidden', !badge.urgent && 'info'].filter(Boolean).join(' ')} id="consoleCount">
+            {badge.count > 99 ? '99+' : String(badge.count)}
           </span>
         </button>
         <button className={tool === 'database' ? 'nav active' : 'nav'} type="button" id="dbBtn" onClick={() => ui.openDialog({ kind: 'database' })}>

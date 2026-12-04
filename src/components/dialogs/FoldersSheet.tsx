@@ -9,6 +9,7 @@ export function FoldersSheet() {
   const ui = useVaultUI();
   const current = folderOf(ui.view);
   const count = ui.folders.length;
+  // (the Trash lives here on phones, where the tab bar has no room for it)
   return (
     <Modal id="foldersSheet" titleId="foldersTitle" compact onClose={ui.closeDialog}>
       <DialogHeader titleId="foldersTitle" title="Folders" subtitleId="foldersSub" subtitle={count ? plural(count, 'folder', 'folders') : ''} closeId="closeFolders" onClose={ui.closeDialog} />
@@ -21,6 +22,11 @@ export function FoldersSheet() {
               onClick={() => { ui.closeDialog(); ui.setView(`folder:${folder}`); }} />
           ))}
           {!count && <p className="hint">No folders yet. Choose Select, pick some items, then Folder.</p>}
+        </div>
+        <h4 className="glabel">Deleted</h4>
+        <div className="flist">
+          <ChoiceRow icon="trash" label="Trash" value={String(ui.trash.length)} aria-current={ui.view === 'trash' ? 'true' : undefined}
+            onClick={() => { ui.closeDialog(); ui.setView('trash'); }} />
         </div>
       </div>
     </Modal>

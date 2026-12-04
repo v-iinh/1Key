@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useVaultActions } from '../../hooks/useVaultActions';
+import { logActivity } from '../../lib/activity';
 import { BACKUP_EXTENSION, createBackup, parseBackup, planRestore, type BackupFile, type RestorePlan } from '../../lib/backup';
 import { downloadText } from '../../lib/csv';
 import { notify } from '../../lib/notices';
@@ -28,6 +29,7 @@ export function BackupSection({ onRestored }: { onRestored: () => void }) {
     try {
       downloadText(await createBackup(), `1key-backup-${today()}${BACKUP_EXTENSION}`, 'application/json');
       toast(`Encrypted backup of ${plural(ui.entries.length, 'item', 'items')} downloaded`);
+      logActivity(`Downloaded an encrypted backup (${plural(ui.entries.length, 'item', 'items')})`, 'shield');
     } catch (error) {
       toast('The backup couldn’t be made.');
       notify('error', 'Encrypted backup failed', describe(error));

@@ -1,12 +1,11 @@
 import type { IconName } from '../components/common/icons';
-import { fieldValue, groupKey, searchText, summary, typeOf, type ItemType, type VaultItem } from './items';
-import { isWeakPassword } from './password';
+import { EXPIRING_SOON_DAYS, expiryStatus, groupKey, searchText, summary, typeOf, type ItemType, type VaultItem } from './items';
 import { byName } from './text';
 
 /* ---------- pages ---------- */
 
-/** The page being shown: everything, the archive, or one folder. */
-export type View = 'all' | 'archived' | `folder:${string}`;
+/** The page being shown: everything, the archive, the trash, or one folder. */
+export type View = 'all' | 'archived' | 'trash' | `folder:${string}`;
 
 export function folderOf(view: View): string | null {
   return view.startsWith('folder:') ? view.slice(7) : null;
@@ -14,19 +13,18 @@ export function folderOf(view: View): string | null {
 
 /** Folders are names stored on items; a folder exists while something is in it. */
 export function folderNames(entries: VaultItem[]): string[] {
-  return [...new Set(entries.map(e => e.folder).filter((f): f is string => !!f))].sort(byName);
+  return [...new Set(entries.filter(e => !e.deletedAt).map(e => e.folder).filter((f): f is string => !!f))].sort(byName);
 }
 
 export function folderStats(entries: VaultItem[], folder: string) {
-  const active = entries.filter(e => e.folder === folder && !e.archived);
-  const archived = entries.filter(e => e.folder === folder && e.archived);
+  const active = entries.filter(e => e.folder === folder && !e.archived && !e.deletedAt);
+  const archived = entries.filter(e => e.folder === folder && e.archived && !e.deletedAt);
   return { active, archived, all: active.concat(archived) };
 }
 
 /* ---------- filter state ---------- */
 
-export type FlagKey =
-  | 'archived' | 'reused' | 'weak' | 'nopass' | 'expired' | 'expiring' | 'nouser' | 'notes' | 'noicon' | 'multi';
+export type FlagKey = 'archived' | 'expired' | 'expiring' | 'nouser' | 'notes' | 'noicon' | 'multi';
 export type SortKey = 'az' | 'za' | 'most';
 export type MatchMode = 'all' | 'any';
 
@@ -51,7 +49,7 @@ export function toggled<T>(set: ReadonlySet<T>, value: T, on = !set.has(value)):
 
 export interface FlagDef {
   k: FlagKey;
-  group: 'Status' | 'Security' | 'Details';
+  group: 'Status' | 'Expiry' | 'Details';
   label: string;
   hint?: string;
   /** only shown on a folder's page */
@@ -60,11 +58,8 @@ export interface FlagDef {
 
 export const FLAGS: FlagDef[] = [
   { k: 'archived', group: 'Status', label: 'Archived', hint: 'Archived items in this folder', folderOnly: true },
-  { k: 'reused', group: 'Security', label: 'Reused password', hint: 'Same password as another login' },
-  { k: 'weak', group: 'Security', label: 'Weak password', hint: 'Short, or uses few kinds of characters' },
-  { k: 'nopass', group: 'Security', label: 'No password' },
-  { k: 'expired', group: 'Security', label: 'Card expired' },
-  { k: 'expiring', group: 'Security', label: 'Card expiring soon', hint: 'Within the next 90 days' },
+  { k: 'expired', group: 'Expiry', label: 'Expired', hint: 'A card, or an item with an Expires field' },
+  { k: 'expiring', group: 'Expiry', label: 'Expiring soon', hint: `Within the next ${EXPIRING_SOON_DAYS} days` },
   { k: 'nouser', group: 'Details', label: 'No username' },
   { k: 'notes', group: 'Details', label: 'Has notes' },
   { k: 'noicon', group: 'Details', label: 'No icon' },
@@ -77,39 +72,21 @@ export const SORTS: { k: SortKey; label: string; icon: IconName }[] = [
   { k: 'most', label: 'Most items', icon: 'stack' },
 ];
 
-const DAY = 864e5;
-
-function cardExpiry(item: VaultItem): Date | null {
-  const m = /^(\d{2})\/(\d{2})$/.exec(fieldValue(item, 'exp'));
-  return m ? new Date(2000 + Number(m[2]), Number(m[1]), 0, 23, 59, 59) : null;
-}
-
-/** The "show only" tests. Some compare items with each other, so they're built for the whole vault. */
+/** The "show only" tests. Some compare items with each other, so they're built for the items on the page's side
+ * of the vault (everything outside the Trash, or the Trash itself). */
 export function buildFlagTests(entries: VaultItem[]): Record<FlagKey, (item: VaultItem) => boolean> {
-  const passwordUses = new Map<string, number>();
   const groupSizes = new Map<string, number>();
   const groupsWithIcon = new Set<string>();
   for (const e of entries) {
-    if (typeOf(e) === 'login' && e.pass) passwordUses.set(e.pass, (passwordUses.get(e.pass) ?? 0) + 1);
     const sizeKey = `${groupKey(e)}|${e.archived ? 1 : 0}`;
     groupSizes.set(sizeKey, (groupSizes.get(sizeKey) ?? 0) + 1);
     if (e.icon) groupsWithIcon.add(groupKey(e));
   }
-  const isLogin = (e: VaultItem) => typeOf(e) === 'login';
   return {
     archived: e => !!e.archived,
-    reused: e => isLogin(e) && !!e.pass && (passwordUses.get(e.pass) ?? 0) > 1,
-    weak: e => isLogin(e) && !!e.pass && isWeakPassword(e.pass),
-    nopass: e => isLogin(e) && !e.pass,
-    expired: e => {
-      const end = typeOf(e) === 'card' ? cardExpiry(e) : null;
-      return !!end && end.getTime() < Date.now();
-    },
-    expiring: e => {
-      const end = typeOf(e) === 'card' ? cardExpiry(e) : null;
-      return !!end && end.getTime() >= Date.now() && end.getTime() - Date.now() < 90 * DAY;
-    },
-    nouser: e => isLogin(e) && !e.user,
+    expired: e => expiryStatus(e) === 'expired',
+    expiring: e => expiryStatus(e) === 'soon',
+    nouser: e => typeOf(e) === 'login' && !e.user,
     notes: e => !!(e.notes ?? '').trim(),
     noicon: e => !groupsWithIcon.has(groupKey(e)),
     multi: e => (groupSizes.get(`${groupKey(e)}|${e.archived ? 1 : 0}`) ?? 0) > 1,
@@ -138,6 +115,9 @@ export function isArchivedMode(view: View, filters: FilterState): boolean {
 }
 
 export function inCurrentView(item: VaultItem, view: View, filters: FilterState): boolean {
+  // The Trash shows every deleted item (archived or not); every other page leaves them out.
+  if (view === 'trash') return !!item.deletedAt;
+  if (item.deletedAt) return false;
   const folder = folderOf(view);
   const archivedMode = isArchivedMode(view, filters);
   return (archivedMode ? !!item.archived : !item.archived) && (!folder || item.folder === folder);
