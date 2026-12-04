@@ -1,11 +1,11 @@
 /* Global styles. Order matters: see the note at the top of each file. */
-@import './01-foundation.css';
-@import './02-shell.css';
-@import './03-sheet-dialogs.css';
-@import './04-filter-select-types.css';
-@import './05-mobile.css';
-@import './06-panels.css';
-@import './07-settings-rows.css';
-@import './08-entry-screens.css';
-@import './09-motion.css';
-@import './10-components.css';
+@import './foundation.css';
+@import './shell.css';
+@import './sheet-dialogs.css';
+@import './filter-select-types.css';
+@import './mobile.css';
+@import './panels.css';
+@import './settings-rows.css';
+@import './entry-screens.css';
+@import './motion.css';
+@import './components.css';
