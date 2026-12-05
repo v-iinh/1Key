@@ -82,6 +82,7 @@ textarea.masked{-webkit-text-security:disc;text-security:disc}
 }
 
 /* ---------- Console: tabs under the header ---------- */
+.ctabs-wrap{padding: var(--s4) 0}
 .ctabs{flex:none;display:flex;gap:2px;margin:0 var(--pad);padding:3px;border-radius:var(--r-md);background:var(--raise)}
 .ctabs button{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);height:34px;padding:0 var(--s2);border:0;border-radius:9px;background:transparent;color:var(--muted);font:var(--fw-ui) var(--fs-sm)/1 var(--sans);white-space:nowrap}
 .ctabs button>span:first-child{overflow:hidden;text-overflow:ellipsis}
@@ -89,7 +90,6 @@ textarea.masked{-webkit-text-security:disc;text-security:disc}
 .ctabs button[aria-selected="true"]{background:var(--line-2);color:var(--ink)}
 .ctab-n{flex:none;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:var(--fs-2xs);font-weight:var(--fw-strong);line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
 .ctab-n.info{background:#4b8bfb}
-#console .db{padding-top:var(--s4)}
 @media (max-width:400px){
   .ctabs button{font-size:var(--fs-xs);gap:var(--s1);padding:0 var(--s1)}
 }
@@ -261,13 +261,13 @@ body,input,textarea,select,button,code,pre{font-variant-numeric:tabular-nums}
 
 /* Every window (dialogs, the details sheet, the filter panel) uses the same edges:
    --pad on the sides of header, body and footer; the header starts --pad from the top and sits --s4 above the body. */
-.dh,.ph{padding:var(--pad) var(--pad) var(--s4)}
+.dh,.ph{padding:var(--pad) var(--pad) 0}
 .db,.pb{padding:0 var(--pad) var(--pad)}
 .db:has(+.df){padding-bottom:var(--pad)}
 .df{padding:var(--s4) var(--pad)}
 .dh{align-items:flex-start}
 @media (max-width:860px){
-  .dh,.ph{padding:var(--pad) var(--pad) var(--s4)}
+  .dh,.ph{padding:var(--pad) var(--pad) 0}
   .pb{padding:0 var(--pad) var(--pad)}
   .df{padding:var(--s4) var(--pad) calc(var(--s4) + env(safe-area-inset-bottom,0px))}
   .db:not(:has(+.df)){padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom,0px))}

@@ -115,13 +115,15 @@ export function ConsoleDialog({ tab: initialTab }: { tab?: ConsoleTab }) {
   return (
     <Modal id="console" titleId="consoleTitle" onClose={ui.closeDialog}>
       <DialogHeader titleId="consoleTitle" title="Console" subtitleId="consoleSub" subtitle={subtitle} closeId="closeConsole" onClose={ui.closeDialog} />
-      <div className="ctabs" role="tablist" aria-label="Console">
-        {tabs.map(t => (
-          <button key={t.k} type="button" role="tab" id={`ctab-${t.k}`} aria-selected={tab === t.k} aria-controls="consolePanel" onClick={() => setTab(t.k)}>
-            <span>{t.label}</span>
-            {!!t.count && <span className={t.urgent ? 'ctab-n' : 'ctab-n info'}>{t.count > 99 ? '99+' : t.count}</span>}
-          </button>
-        ))}
+      <div className="ctabs-wrap">
+        <div className="ctabs" role="tablist" aria-label="Console">
+          {tabs.map(t => (
+            <button key={t.k} type="button" role="tab" id={`ctab-${t.k}`} aria-selected={tab === t.k} aria-controls="consolePanel" onClick={() => setTab(t.k)}>
+              <span>{t.label}</span>
+              {!!t.count && <span className={t.urgent ? 'ctab-n' : 'ctab-n info'}>{t.count > 99 ? '99+' : t.count}</span>}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="db" id="consolePanel" role="tabpanel" aria-labelledby={`ctab-${tab}`}>
         {tab === 'notifications' && <NotificationsTab alerts={badge.alerts} onOpen={openAlert} />}
