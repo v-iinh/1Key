@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 import { useItemLook } from '../../hooks/useItemLook';
 import { groupColor, groupIcon } from '../../lib/groupLook';
-import { trashTimeLeft, TYPES } from '../../lib/items';
+import { isPhrase, trashTimeLeft, TYPES } from '../../lib/items';
 import { paintProps } from '../../lib/look';
 import { useVaultUI } from '../../state/vaultUI';
-import { Button, IconButton } from '../common/Buttons';
+import { IconButton } from '../common/Buttons';
+import { Icon } from '../common/Icon';
 import { ItemIcon } from '../common/ItemIcon';
 import { Accordion } from './Accordion';
 import { AccountBody } from './AccountBody';
@@ -51,7 +52,9 @@ export function DetailsSheet() {
   const folders = group ? [...new Set(group.accts.map(a => a.folder).filter(Boolean))] : [];
   const subtitle = group
     ? [
-      group.accts.length > 1 ? `${group.accts.length} ${TYPES[group.type].plural.toLowerCase()}` : TYPES[group.type].label,
+      group.accts.length > 1 ? `${group.accts.length} ${TYPES[group.type].plural.toLowerCase()}`
+        // recovery items say which kind they are (the Kind field isn't repeated in the details)
+        : group.type === 'codes' ? (isPhrase(group.accts[0]) ? 'Recovery phrase' : 'Backup codes') : TYPES[group.type].label,
       group.archived ? 'Archived' : '',
       folders.length === 1 ? `in ${folders[0]}` : folders.length > 1 ? `in ${folders.length} folders` : '',
     ].filter(Boolean).join(', ') + (ui.view === 'trash' ? `. ${trashTimeLeft(group.accts[0])}` : '')
@@ -62,23 +65,28 @@ export function DetailsSheet() {
       {group && (
         <>
           <div className="ph" {...paintProps(look.colors)}>
-            <ItemIcon look={look} />
+            {/* the icon itself opens Icon and color (not from the Trash) */}
+            {ui.view !== 'trash' ? (
+              <button type="button" className="ico-btn" aria-label="Change icon and color" title="Change icon and color"
+                onClick={() => ui.openDialog({ kind: 'look', groupKey: group.k })}>
+                <ItemIcon look={look} />
+                <span className="ico-edit" aria-hidden="true"><Icon name="edit" w={2.2} /></span>
+              </button>
+            ) : <ItemIcon look={look} />}
             <div className="t">
               <h3 id="sheetTitle">{group.name}</h3>
               <p>{subtitle}</p>
             </div>
-            {ui.view !== 'trash' && <IconButton icon="image" label="Icon and color" onClick={() => ui.openDialog({ kind: 'look', groupKey: group.k })} />}
-            <IconButton icon="close" label="Close" extraClass="close" onClick={dismiss} />
+            {ui.view !== 'archived' && ui.view !== 'trash' && group.type !== 'note' && (
+              <IconButton icon="plus" iconProps={{ w: 2, join: false }} label={`Add another ${TYPES[group.type].noun} here`} extraClass="hbtn"
+                onClick={() => ui.openDialog({ kind: 'item', subject: group.name, type: group.type })} />
+            )}
+            <IconButton icon="close" iconProps={{ w: 2, join: false }} label="Close" extraClass="hbtn close" onClick={dismiss} />
           </div>
           <div className="pb">
             {group.accts.length > 1
               ? <Accordion items={group.accts} />
               : <section className="acct"><AccountBody item={group.accts[0]} /></section>}
-            {ui.view !== 'archived' && ui.view !== 'trash' && group.type !== 'note' && (
-              <Button variant="ghost addmore" icon="plus" onClick={() => ui.openDialog({ kind: 'item', subject: group.name, type: group.type })}>
-                {`Add another ${TYPES[group.type].noun} here`}
-              </Button>
-            )}
           </div>
         </>
       )}

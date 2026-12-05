@@ -38,7 +38,7 @@ export function ExtraFields({ fields, values, onChange, inputRefs }: ExtraFields
 
   return (
     <div className="fgrid" id="f-extra">
-      {fields.map(f => {
+      {fields.filter(f => !f.when || f.when(values)).map(f => {
         const id = `x-${f.k}`;
         const hideable = !!(f.secret || f.mask);
         const shown = !!revealed[f.k];
@@ -86,7 +86,10 @@ export function ExtraFields({ fields, values, onChange, inputRefs }: ExtraFields
                 }} />
               </div>
             ) : control}
-            {f.help?.(values[f.k] ?? '') && <p className="cf-help">{f.help(values[f.k] ?? '')}</p>}
+            {(() => {
+              const help = f.help?.(values[f.k] ?? '', values);
+              return help ? <p className="cf-help">{help}</p> : null;
+            })()}
           </div>
         );
       })}

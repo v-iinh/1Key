@@ -4,7 +4,7 @@ import type { IconName } from '../components/common/icons';
  * The vault's item model. Every item has a type; items saved before types existed count as logins.
  * Logins keep user/pass on the item itself; every other type keeps its values in `fields`.
  */
-export type ItemType = 'login' | 'card' | 'bank' | 'id' | 'member' | 'server' | 'api' | 'codes' | 'phrase' | 'note';
+export type ItemType = 'login' | 'card' | 'bank' | 'id' | 'member' | 'codes' | 'note';
 
 /** An extra labelled value you add to any item (a security question, a PIN, a recovery email…). */
 /**
@@ -207,8 +207,10 @@ export interface FieldDef {
   copy?: 'digits';
   multi?: boolean;
   input?: 'text' | 'date' | 'tel' | 'url';
-  /** a line under the field in the form, worked out from what's typed (a word count, say) */
-  help?: (value: string) => string;
+  /** a line under the field in the form, worked out from what's typed (and the other values) */
+  help?: (value: string, values: Record<string, string>) => string;
+  /** show the field in the form only when this is true for the form's values */
+  when?: (values: Record<string, string>) => boolean;
 }
 
 export interface TypeDef {
@@ -222,6 +224,9 @@ export interface TypeDef {
   notesPh: string;
   fields: FieldDef[];
 }
+
+/** One type covers both: backup codes you tick off as you use them, and a recovery phrase (an ordered word list). */
+export const CODE_KINDS = ['Backup codes', 'Recovery phrase'] as const;
 
 export const TYPES: Record<ItemType, TypeDef> = {
   login: {
@@ -278,46 +283,17 @@ export const TYPES: Record<ItemType, TypeDef> = {
       { k: 'phone', label: 'Provider phone', input: 'tel', ph: '+1 800 555 0100' },
     ],
   },
-  api: {
-    label: 'API credential', plural: 'API credentials', short: 'API keys', noun: 'API credential', icon: 'api',
-    nameLabel: 'Service', namePh: 'e.g. Stripe', notesPh: 'Scopes, who issued it, when to rotate',
-    fields: [
-      { k: 'env', pair: true, label: 'Environment', choices: ['Production', 'Staging', 'Development', 'Test'], half: true },
-      { k: 'prefix', pair: true, label: 'Variable prefix', mono: true, upper: true, half: true, ph: 'STRIPE',
-        help: v => (v ? `Copies as ${envName(v)}_API_KEY=… and ${envName(v)}_SECRET=…` : '') },
-      { k: 'key', label: 'API key', mono: true, secret: true },
-      { k: 'secret', label: 'Secret', mono: true, secret: true },
-      { k: 'endpoint', label: 'Base URL', mono: true, input: 'url', ph: 'https://api.example.com' },
-    ],
-  },
-  phrase: {
-    label: 'Recovery phrase', plural: 'Recovery phrases', short: 'Phrases', noun: 'recovery phrase', icon: 'phrase',
-    nameLabel: 'Name', namePh: 'e.g. Hardware wallet', notesPh: 'Where the paper backup is kept',
-    fields: [
-      { k: 'wallet', label: 'Wallet or app' },
-      { k: 'words', label: 'Words', mono: true, secret: true, multi: true, ph: 'Type or paste the words, separated by spaces',
-        help: v => phraseHelp(phraseWordsOf(v)) },
-      { k: 'passphrase', label: 'Extra passphrase', mono: true, secret: true, ph: 'Only if you set one (“25th word”)' },
-    ],
-  },
-  server: {
-    label: 'Server', plural: 'Servers', noun: 'server', icon: 'server',
-    nameLabel: 'Name', namePh: 'e.g. Home NAS', notesPh: 'What runs here, how to restart it',
-    fields: [
-      { k: 'host', label: 'Host', mono: true, ph: 'example.com or 203.0.113.4' },
-      { k: 'port', pair: true, label: 'Port', mono: true, fmt: 'd5', num: true, ph: '22', half: true },
-      { k: 'protocol', pair: true, label: 'Protocol', choices: ['SSH', 'SFTP', 'RDP', 'Other'], half: true },
-      { k: 'user', label: 'Username' },
-      { k: 'pass', label: 'Password', mono: true, secret: true },
-      { k: 'key', label: 'Private key', mono: true, secret: true, multi: true, ph: '-----BEGIN OPENSSH PRIVATE KEY-----' },
-    ],
-  },
   codes: {
-    label: 'Recovery codes', plural: 'Recovery codes', short: 'Codes', noun: 'set of recovery codes', icon: 'codes',
-    nameLabel: 'Name', namePh: 'e.g. GitHub', notesPh: 'When they were made, where else they’re kept',
+    label: 'Recovery codes', plural: 'Recovery codes', short: 'Recovery', noun: 'set of recovery codes', icon: 'codes',
+    nameLabel: 'Name', namePh: 'e.g. GitHub, or Hardware wallet', notesPh: 'When they were made, where the paper copy is kept',
     fields: [
-      { k: 'account', label: 'For account', ph: 'The username or email they belong to' },
-      { k: 'codes', label: 'Codes', mono: true, multi: true, ph: 'Paste them: one per line, or separated by spaces or commas' },
+      { k: 'codeKind', label: 'Kind', choices: [...CODE_KINDS], half: true, pair: true },
+      { k: 'account', label: 'For account', ph: 'The username, email or wallet they belong to', half: true },
+      { k: 'codes', label: 'Codes or words', secret: true, multi: true,
+        ph: 'Paste them: one per line, or separated by spaces or commas',
+        help: (v, values) => (values.codeKind === 'Recovery phrase' ? phraseHelp(phraseWordsOf(v)) : codesHelp(v)) },
+      { k: 'passphrase', label: 'Extra passphrase', secret: true, ph: 'Only if you set one (“25th word”)',
+        when: values => values.codeKind === 'Recovery phrase' },
     ],
   },
   note: {
@@ -327,7 +303,7 @@ export const TYPES: Record<ItemType, TypeDef> = {
   },
 };
 
-export const TYPE_ORDER: ItemType[] = ['login', 'card', 'bank', 'id', 'member', 'server', 'api', 'codes', 'phrase', 'note'];
+export const TYPE_ORDER: ItemType[] = ['login', 'card', 'bank', 'id', 'member', 'codes', 'note'];
 
 export function typeOf(item: VaultItem): ItemType {
   return item.type && item.type in TYPES ? (item.type as ItemType) : 'login';
@@ -412,18 +388,11 @@ export function summary(item: VaultItem): string {
       const end = fieldValue(item, 'number').slice(-4);
       return [fieldValue(item, 'provider') || fieldValue(item, 'kind'), end ? `${DOTS} ${end}` : ''].filter(Boolean).join(' ') || 'Membership';
     }
-    case 'api':
-      return [fieldValue(item, 'env'), hostOfUrl(fieldValue(item, 'endpoint'))].filter(Boolean).join(' · ') || 'API credential';
-    case 'phrase': {
-      const n = phraseWords(item).length;
-      return n ? `${n} words` : 'Recovery phrase';
-    }
-    case 'server': {
-      const host = fieldValue(item, 'host');
-      const user = fieldValue(item, 'user');
-      return host ? (user ? `${user}@${host}` : host) : 'Server';
-    }
     case 'codes': {
+      if (isPhrase(item)) {
+        const n = recoveryCodes(item).length;
+        return n ? `Recovery phrase, ${n} words` : 'Recovery phrase';
+      }
       const { total, left } = recoveryCodeCounts(item);
       return total ? `${left} of ${total} left` : 'Recovery codes';
     }
@@ -440,10 +409,18 @@ export function maskedCardNumber(item: VaultItem): string {
   return end ? `${DOTS} ${DOTS} ${DOTS} ${end}` : DOTS;
 }
 
-/* ---------- recovery codes ---------- */
+/* ---------- recovery codes and phrases ---------- */
+
+export const isPhrase = (item: VaultItem) => fieldValue(item, 'codeKind') === 'Recovery phrase';
+
+function codesHelp(text: string): string {
+  const n = recoveryCodes({ id: '', subject: '', type: 'codes', fields: { codes: text } }).length;
+  return n ? `${n} ${n === 1 ? 'code' : 'codes'}` : '';
+}
 
 /** The codes in a "codes" item: one per line, or separated by commas, semicolons or (on one line) spaces. */
 export function recoveryCodes(item: VaultItem): string[] {
+  if (isPhrase(item)) return phraseWordsOf(fieldValue(item, 'codes'));
   const text = fieldValue(item, 'codes').trim();
   if (!text) return [];
   const parts = /[\n,;]/.test(text) ? text.split(/[\n,;]+/) : text.split(/\s+/);
@@ -464,20 +441,6 @@ export function recoveryCodeCounts(item: VaultItem): { total: number; left: numb
 /** Recovery codes count as "running low" at this many or fewer. */
 export const CODES_LOW = 2;
 
-/* ---------- servers ---------- */
-
-/** `ssh -p 2222 me@host`, or null when there's no host. Only for SSH and SFTP (or no protocol set). */
-export function sshCommand(item: VaultItem): string | null {
-  const host = fieldValue(item, 'host').trim();
-  const protocol = fieldValue(item, 'protocol');
-  if (!host || (protocol && protocol !== 'SSH' && protocol !== 'SFTP')) return null;
-  const user = fieldValue(item, 'user').trim();
-  const port = fieldValue(item, 'port').trim();
-  const tool = protocol === 'SFTP' ? 'sftp' : 'ssh';
-  const portFlag = port && port !== '22' ? (tool === 'sftp' ? ` -P ${port}` : ` -p ${port}`) : '';
-  return `${tool}${portFlag} ${user ? `${user}@` : ''}${host}`;
-}
-
 /* ---------- recovery phrases ---------- */
 
 /** Word counts wallets use (BIP-39: 12–24; Monero and some others use 25). */
@@ -485,10 +448,6 @@ const PHRASE_LENGTHS = [12, 15, 18, 21, 24, 25];
 
 export function phraseWordsOf(text: string): string[] {
   return text.trim().split(/[\s,]+/).map(w => w.trim().toLowerCase()).filter(Boolean);
-}
-
-export function phraseWords(item: VaultItem): string[] {
-  return phraseWordsOf(fieldValue(item, 'words'));
 }
 
 /** "24 words", or a gentle warning when the count is unusual. */
@@ -499,35 +458,6 @@ export function phraseHelp(words: string[]): string {
 }
 
 export const isUsualPhraseLength = (n: number) => PHRASE_LENGTHS.includes(n);
-
-/* ---------- API credentials ---------- */
-
-/** "Stripe live" -> "STRIPE_LIVE": a name usable as an environment variable prefix. */
-export function envName(text: string): string {
-  const name = text.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  return /^[0-9]/.test(name) ? `_${name}` : name || 'API';
-}
-
-/** The .env lines for an API credential (only for values it has). */
-export function envLines(item: VaultItem): { name: string; value: string }[] {
-  const prefix = envName(fieldValue(item, 'prefix') || item.subject);
-  return [
-    { name: `${prefix}_API_KEY`, value: fieldValue(item, 'key') },
-    { name: `${prefix}_SECRET`, value: fieldValue(item, 'secret') },
-    { name: `${prefix}_BASE_URL`, value: fieldValue(item, 'endpoint') },
-  ].filter(l => l.value);
-}
-
-/** A value as it can sit in a .env file (quoted when it has spaces or special characters). */
-export const envValue = (v: string) => (/^[A-Za-z0-9_./:@+-]*$/.test(v) ? v : `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`);
-
-function hostOfUrl(url: string): string {
-  try {
-    return url ? new URL(url).hostname.replace(/^www\./, '') : '';
-  } catch {
-    return '';
-  }
-}
 
 /** Whether a login's username is an email address (the details then say "Email"). */
 export const looksLikeEmail = (value: string | undefined) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((value ?? '').trim());
@@ -550,10 +480,8 @@ export function itemIdentity(item: VaultItem): string {
 export function searchText(item: VaultItem): string {
   return [
     item.subject, item.user, item.notes, fieldValue(item, 'holder'), fieldValue(item, 'acctType'),
-    fieldValue(item, 'docType'), fieldValue(item, 'country'), fieldValue(item, 'host'), fieldValue(item, 'user'), fieldValue(item, 'account'),
+    fieldValue(item, 'docType'), fieldValue(item, 'country'), fieldValue(item, 'account'),
     typeOf(item) === 'member' ? `${fieldValue(item, 'provider')} ${fieldValue(item, 'kind')}` : '',
-    typeOf(item) === 'api' ? `${fieldValue(item, 'env')} ${fieldValue(item, 'endpoint')}` : '',
-    fieldValue(item, 'wallet'),
     typeOf(item) === 'card' ? cardBrand(fieldValue(item, 'number')) : '',
     ...(item.custom ?? []).flatMap(f => {
       if (f.kind === 'question') return [f.label, f.question ?? ''];

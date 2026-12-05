@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { useVaultActions } from '../../hooks/useVaultActions';
 import { copyToClipboard } from '../../lib/clipboard';
 import type { ItemGroup } from '../../lib/filters';
-import { digits, envLines, envValue, fieldValue, looksLikeEmail, recoveryCodes, sshCommand, summary, typeOf, usedRecoveryCodes } from '../../lib/items';
+import { digits, fieldValue, isPhrase, looksLikeEmail, recoveryCodes, summary, typeOf, usedRecoveryCodes } from '../../lib/items';
 import { useVaultUI } from '../../state/vaultUI';
 import { Icon, type IconName } from '../common/Icon';
 
@@ -118,26 +118,12 @@ export function ItemContextMenu({ group, at, onClose }: { group: ItemGroup; at: 
     if (type === 'id' && fieldValue(first, 'number')) {
       list.push({ key: 'cdoc', icon: 'idcard', label: 'Copy document number', hint: which, run: () => void copyToClipboard('Document number', fieldValue(first, 'number'), { secret: true }) });
     }
-    if (type === 'server') {
-      const command = sshCommand(first);
-      if (command) list.push({ key: 'cssh', icon: 'terminalCopy', label: 'Copy SSH command', hint: which, run: () => void copyToClipboard('SSH command', command) });
-      if (fieldValue(first, 'user')) list.push({ key: 'csuser', icon: 'user', label: 'Copy username', hint: which, run: () => void copyToClipboard('Username', fieldValue(first, 'user')) });
-      if (fieldValue(first, 'pass')) list.push({ key: 'cspass', icon: 'key', label: 'Copy password', hint: which, run: () => void copyToClipboard('Password', fieldValue(first, 'pass'), { secret: true }) });
-    }
-    if (type === 'api') {
-      if (fieldValue(first, 'key')) list.push({ key: 'capi', icon: 'key', label: 'Copy API key', hint: which, run: () => void copyToClipboard('API key', fieldValue(first, 'key'), { secret: true }) });
-      const lines = envLines(first);
-      if (lines.length) {
-        list.push({ key: 'cenv', icon: 'api', label: 'Copy as .env', hint: which,
-          run: () => void copyToClipboard('.env lines', `${lines.map(l => `${l.name}=${envValue(l.value)}`).join('\n')}\n`, { secret: true }) });
-      }
-    }
     if (type === 'member') {
       if (fieldValue(first, 'number')) list.push({ key: 'cmem', icon: 'member', label: 'Copy member number', hint: which, run: () => void copyToClipboard('Member number', fieldValue(first, 'number')) });
       if (fieldValue(first, 'phone')) list.push({ key: 'cphone', icon: 'phone', label: 'Copy provider phone', hint: which, run: () => void copyToClipboard('Provider phone', fieldValue(first, 'phone')) });
     }
     // recovery phrases are never offered for copying here
-    if (type === 'codes') {
+    if (type === 'codes' && !isPhrase(first)) {
       const used = usedRecoveryCodes(first);
       const next = recoveryCodes(first).find(c => !used.has(c));
       if (next) list.push({ key: 'ccode', icon: 'codes', label: 'Copy next unused code', hint: which, run: () => void copyToClipboard('Recovery code', next, { secret: true }) });

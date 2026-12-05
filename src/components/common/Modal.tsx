@@ -62,7 +62,7 @@ export function DialogHeader({ titleId, title, subtitle, subtitleId, closeId, on
         <h3 id={titleId}>{title}</h3>
         <p id={subtitleId}>{subtitle}</p>
       </div>
-      <button className="icon" type="button" id={closeId} aria-label="Close" onClick={onClose}>
+      <button className="icon hbtn" type="button" id={closeId} aria-label="Close" title="Close" onClick={onClose}>
         <Icon name="close" w={2} join={false} />
       </button>
     </div>

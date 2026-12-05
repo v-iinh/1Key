@@ -16,15 +16,12 @@
 .srow.action{flex-wrap:nowrap!important;align-items:center!important}
 .srow.action>.srow-i{margin-top:0!important}
 
-/* ---------- multi-line fields (notes): buttons beside the label, text gets the full width ---------- */
-.row.multi .k{display:flex;align-items:center;gap:var(--s2);min-height:var(--control-sm);margin-bottom:var(--s1)}
-.row.multi .k>span:first-child{flex:1;min-width:0}
-.row.multi .k-acts{display:flex;gap:var(--s1)}
-.row.multi .k-acts .icon{width:var(--control-sm);height:var(--control-sm)}
-.row.multi .k-acts .icon svg{width:16px;height:16px}
-.row.multi .v{display:block;padding:var(--s3) var(--s4);min-height:var(--control)}
-.row.multi .val.notes{padding:0;line-height:1.55}
-.row.multi .v input.val.pw{display:block;width:100%}
+/* ---------- multi-line fields (notes, keys, addresses): the same box as every field ----------
+   The text wraps inside the box; Show and Copy stay inside it on the right, lined up with the first line. */
+.row.multi .v{align-items:flex-start;padding-top:var(--s1);padding-bottom:var(--s1)}
+.row.multi .v .secretbox{align-self:stretch;display:flex;align-items:flex-start;padding:7px 0}
+.row.multi .val.notes{padding:0;line-height:1.55;white-space:pre-wrap}
+.row.multi .v input.val.pw{height:22px}
 
 /* ---------- custom fields in the Add/Edit form ---------- */
 .cfields{margin-top:var(--s4)}
@@ -252,3 +249,98 @@ select{padding-top:0;padding-bottom:0}
   dialog.modal,dialog.modal.compact{width:min(560px,100%);margin:0 auto}
 }
 .types.cf-kinds{margin:0;padding:0}
+
+/* =====================================================================
+   One font, one spacing system, one header-button style.
+   ===================================================================== */
+
+/* One typeface everywhere: values, hidden text, codes and keys use Geist like the rest of the app.
+   Digits are equal-width so numbers, codes and dots still line up. */
+:root{--mono:var(--sans)}
+body,input,textarea,select,button,code,pre{font-variant-numeric:tabular-nums}
+
+/* Every window (dialogs, the details sheet, the filter panel) uses the same edges:
+   --pad on the sides of header, body and footer; the header starts --pad from the top and sits --s4 above the body. */
+.dh,.ph{padding:var(--pad) var(--pad) var(--s4)}
+.db,.pb{padding:0 var(--pad) var(--pad)}
+.db:has(+.df){padding-bottom:var(--pad)}
+.df{padding:var(--s4) var(--pad)}
+.dh{align-items:flex-start}
+@media (max-width:860px){
+  .dh,.ph{padding:var(--pad) var(--pad) var(--s4)}
+  .pb{padding:0 var(--pad) var(--pad)}
+  .df{padding:var(--s4) var(--pad) calc(var(--s4) + env(safe-area-inset-bottom,0px))}
+  .db:not(:has(+.df)){padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom,0px))}
+}
+/* sections and labelled groups are separated by the same gap as the window's edge */
+.sec{padding:var(--pad) 0}
+.sec:first-child{padding-top:0}
+.sec:last-child{padding-bottom:0}
+.glabel{margin-top:var(--pad)}
+
+/* Header buttons (close, add): an outlined square like the ghost buttons, the same on every screen size */
+.dh>.icon.hbtn,.ph .icon.hbtn{flex:none;width:32px;height:32px;margin:0;border-radius:10px;background:transparent;
+  box-shadow:inset 0 0 0 1px var(--line-2);color:var(--muted);transition:background .15s,color .15s,box-shadow .15s}
+.dh>.icon.hbtn:hover,.ph .icon.hbtn:hover{background:var(--raise);color:var(--ink);box-shadow:inset 0 0 0 1px var(--faint)}
+.dh>.icon.hbtn svg,.ph .icon.hbtn svg{width:15px;height:15px}
+/* in a window header the button lines up with the title's first line */
+.dh>.icon.hbtn{margin-top:-5px}
+.ph{gap:var(--s3)}
+.ph .t{margin-right:var(--s1)}
+
+/* The sheet's icon is the Icon-and-color button */
+.ico-btn{position:relative;flex:none;display:block;padding:0;border:0;border-radius:14px;background:none;cursor:pointer}
+.ico-btn .ico{display:grid;transition:box-shadow .15s}
+.ico-btn:hover .ico,.ico-btn:focus-visible .ico{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--line-2)}
+.ico-btn:focus-visible{outline:0}
+.ico-edit{position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;
+  background:var(--panel);box-shadow:0 0 0 1px var(--line-2);color:var(--ink);opacity:0;transform:scale(.8);transition:opacity .15s,transform .15s}
+.ico-edit svg{width:11px;height:11px}
+.ico-btn:hover .ico-edit,.ico-btn:focus-visible .ico-edit{opacity:1;transform:none}
+/* touch screens have no hover: keep the pencil visible so it's clear the icon can be tapped */
+@media (hover:none){.ico-edit{opacity:1;transform:none}}
+
+/* ---------- recovery codes and phrases: a field box holding the codes or words ---------- */
+.row.recov .k{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.row.recov .v{align-items:flex-start;padding:var(--s1)}
+.recov-grid{flex:1;min-width:0;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:2px}
+.recov-grid.words{-webkit-user-select:none;user-select:none}
+.recov-cell{display:flex;align-items:center;gap:var(--s2);width:100%;height:34px;padding:0 var(--s2);border:0;border-radius:var(--r-sm);background:transparent;color:var(--ink);font:inherit;font-size:var(--fs-sm);text-align:left;cursor:pointer}
+.recov-cell:hover{background:var(--raise)}
+.recov-n{flex:none;display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:6px;background:var(--raise);color:var(--faint);font-size:var(--fs-2xs);font-weight:var(--fw-strong)}
+.recov-n svg{width:11px;height:11px}
+.recov-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.02em}
+.recov-cell.on .recov-n{background:rgba(255,198,0,.16);color:var(--accent)}
+.recov-cell.used .recov-n{background:var(--accent);color:#000}
+.recov-cell.used .recov-t{color:var(--faint);text-decoration:line-through}
+.recov-acts{flex:none;display:flex;gap:var(--s1)}
+.icon.armed{background:rgba(255,198,0,.16);color:var(--accent)}
+.row-help{margin:var(--s2) 0 0;color:var(--faint);font-size:var(--fs-xs);line-height:1.45}
+.row-help.warn{color:var(--danger)}
+@media (max-width:400px){.recov-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}}
+
+/* ---------- no yellow outlines from tapping ----------
+   Value boxes aren't inputs, so tapping Copy or Show inside one doesn't light the box up.
+   On touch screens the keyboard focus ring is off for everything you tap (inputs keep their glow while typing). */
+.row .v:focus-within{border-color:var(--line);box-shadow:none}
+@media (hover:none) and (pointer:coarse){
+  :focus-visible{outline:none}
+  .tile:focus-visible,.btn:focus-visible,.icon:focus-visible,.chip2:focus-visible,.fitem:focus-visible,.typebtn:focus-visible,
+  .nav:focus-visible,.tab:focus-visible,.recov-cell:focus-visible,.acc-h:focus-visible,.srow.action:focus-visible{outline:none}
+  .ico-btn:focus-visible .ico{box-shadow:none}
+  button:focus{outline:none}
+}
+@media (max-width:560px){
+  /* stack Show and Copy so the codes get the width */
+  .row.recov .recov-acts{flex-direction:column}
+}
+@media (max-width:400px){
+  /* small phones: tighter cells so a typical code still fits two to a row */
+  .recov-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .recov-cell{gap:6px;padding:0 4px;font-size:var(--fs-xs)}
+  .recov-n{min-width:18px;height:18px}
+}
+@media (max-width:360px){
+  /* the smallest phones: backup codes one per row so none are cut off (phrase words are short and stay two per row) */
+  .recov-grid:not(.words){grid-template-columns:1fr}
+}

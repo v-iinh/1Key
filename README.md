@@ -6,15 +6,13 @@
 
 Each deployment is configured for a single verified Google account, giving you a private vault that you control.
 
----
-
 ## Overview
 
 1Key goes beyond storing usernames and passwords. It provides a flexible place to organize credentials, financial information, personal documents, recovery details, and other sensitive data.
 
 - **Client-side encryption** — Vault data is encrypted using AES-256-GCM before being uploaded to Firestore.
-- **Flexible storage** — Store logins, payment cards, bank accounts, identity documents, API credentials, recovery information, and more.
-- **Custom fields** — Add additional information to any item, including hidden text, PINs, security questions, expiration dates, and multi-line text.
+- **Flexible storage** — Store logins, payment cards, bank accounts, identity documents, memberships, recovery codes and phrases, and more.
+- **Custom fields** — Add additional information to any item, including text (which can be hidden), PINs, questions, expiration dates, and multi-line text.
 - **Vault organization** — Organize items into folders, archive older entries, and filter by type, expiration, and other details.
 - **Encrypted backups** — Export and restore your vault using password-protected `.1key` backups.
 - **Self-hosted** — Deploy your own instance with Firebase Hosting and Firestore.
@@ -32,20 +30,18 @@ Store more than just passwords. Each item type has its own fields and layout to 
 | Bank accounts | Account and routing information |
 | ID documents | Passport, driver's license, and other identification |
 | Memberships | Membership, policy, and group information |
-| Servers | Host details, SSH credentials, and private keys |
-| API credentials | API keys, secrets, environments, and base URLs |
-| Recovery codes | Store, copy, and track used recovery codes |
-| Recovery phrases | Securely manage sensitive recovery words |
+| Recovery codes | Backup codes you tick off as you use them, or a recovery phrase whose words are revealed one at a time and copied only on a second tap |
 | Secure notes | Store general sensitive information |
+
+Servers, API credentials and recovery phrases used to be separate types. Existing items open automatically as logins (with their host, keys and other details kept as fields) or as recovery codes of the phrase kind; nothing is lost.
 
 ### Custom fields
 
 Extend any item with additional information without needing a separate item type.
 
-- **Text** — General-purpose information.
-- **Hidden text** — Mask sensitive values.
+- **Text** — General-purpose information; the lock button hides it.
 - **Website** — Validated web addresses with direct links.
-- **Security question** — Keep answers hidden while displaying the question.
+- **Question** — Keep the answer hidden while displaying the question.
 - **PIN** — Digit-only values with a numeric keypad.
 - **Expires** — Track expiration dates and upcoming expirations.
 - **Renews** — Track one-time, monthly, or yearly renewals.
@@ -79,8 +75,6 @@ Extend any item with additional information without needing a separate item type
 - Preserve folders, archived state, icons, and colors through 1Key exports.
 - Preview backup contents before restoring. Existing items are not replaced.
 
----
-
 ## Security Architecture
 
 1Key is designed so that the vault is encrypted before it is uploaded to Firebase.
@@ -102,8 +96,6 @@ Extend any item with additional information without needing a separate item type
 - Version-based saves prevent an older device from silently overwriting a newer vault.
 - 1Key has not been independently security audited.
 
----
-
 ## Tech Stack
 
 | Category | Technologies |
@@ -115,8 +107,6 @@ Extend any item with additional information without needing a separate item type
 | Encryption | Web Crypto API, AES-256-GCM |
 | Hosting | Firebase Hosting |
 | Styling | CSS |
-
----
 
 ## Getting Started
 
@@ -190,8 +180,6 @@ https://PROJECT_ID.web.app
 
 If necessary, add your Hosting domain under **Authentication → Settings → Authorized domains**.
 
----
-
 ## Development
 
 Start the local development server:
@@ -213,8 +201,6 @@ Local development uses the Firebase project configured in `.env.local`. Add `loc
 | `npm run preview` | Preview the production build |
 | `npm run deploy:check` | Validate deployment configuration |
 | `npm run deploy` | Deploy Hosting and Firestore rules |
-
----
 
 ## Project Structure
 
@@ -253,8 +239,6 @@ Local development uses the Firebase project configured in `.env.local`. Add `loc
 └── vite.config.ts
 ```
 
----
-
 ## First Use
 
 1. Open your deployed 1Key URL.
@@ -263,8 +247,6 @@ Local development uses the Firebase project configured in `.env.local`. Add `loc
 4. Start adding and organizing your items.
 
 On mobile, use **Add to Home Screen** to access 1Key like an installed application.
-
----
 
 ## Important Notes
 

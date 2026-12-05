@@ -27,6 +27,8 @@ const DESKTOP = '(min-width:861px)';
 function toFormValues(type: ItemType, fields: Record<string, string> | undefined): Record<string, string> {
   const values = { ...(fields ?? {}) };
   for (const f of TYPES[type].fields) if (f.input === 'date' && values[f.k]) values[f.k] = isoToTyped(values[f.k]);
+  // a new set of recovery codes starts as backup codes
+  if (type === 'codes' && !values.codeKind) values.codeKind = 'Backup codes';
   return values;
 }
 
@@ -40,7 +42,7 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
   const [pass, setPass] = useState(editing?.pass ?? '');
   const [showPass, setShowPass] = useState(false);
   const [notes, setNotes] = useState(editing?.notes ?? '');
-  const [extra, setExtra] = useState<Record<string, string>>(() => toFormValues(editing ? typeOf(editing) : 'login', editing?.fields));
+  const [extra, setExtra] = useState<Record<string, string>>(() => toFormValues(editing ? typeOf(editing) : presetType ?? 'login', editing?.fields));
   // dates show as MM/DD/YYYY while editing
   const [custom, setCustom] = useState<CustomField[]>(() =>
     (editing?.custom ?? []).map(f => ({ ...f, ...(f.kind === 'renews' ? { value: isoToTyped(f.value) } : {}) })));
@@ -87,7 +89,7 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only when the dialog opens
 
   const chooseType = (next: ItemType) => {
-    if (next !== type) setExtra(editing && typeOf(editing) === next ? toFormValues(next, editing.fields) : {});
+    if (next !== type) setExtra(toFormValues(next, editing && typeOf(editing) === next ? editing.fields : undefined));
     setType(next);
   };
 
@@ -135,7 +137,9 @@ export function ItemFormDialog({ editing, subject: presetSubject, type: presetTy
       data.user = user.trim();
       data.pass = pass;
     } else {
+      // (fields hidden by the current choices, like a phrase's passphrase on backup codes, aren't saved)
       const fields: Record<string, string> = Object.fromEntries(T.fields
+        .filter(f => !f.when || f.when(extra))
         .map(f => [f.k, f.input === 'date' ? dateToIso(extra[f.k] ?? '') ?? '' : (extra[f.k] ?? '').trim()])
         .filter(([, v]) => v));
       if (type === 'codes' && editing) {

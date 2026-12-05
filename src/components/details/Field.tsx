@@ -26,7 +26,7 @@ export interface FieldOptions {
   secret?: boolean;
   mask?: MaskKey;
   copy?: 'digits';
-  /** multi-line text: the buttons sit beside the label and the text gets the full width */
+  /** multi-line text (the box grows with it; the buttons stay on its first line) */
   notes?: boolean;
   /** copy even when it's multi-line and not secret */
   copyable?: boolean;
@@ -71,17 +71,9 @@ export function Field({ label, value = '', secret, mask, copy, notes, copyable, 
     </>
   );
 
-  if (notes) {
-    return (
-      <div className={['row', 'multi', className].filter(Boolean).join(' ')}>
-        <div className="k"><span>{label}</span><span className="k-acts">{buttons}</span></div>
-        {aside && <div className="row-aside">{aside}</div>}
-        <div className="v">{display}</div>
-      </div>
-    );
-  }
+  // multi-line values use the same box as every field; the buttons stay inside it, on the first line
   return (
-    <div className={className ? `row ${className}` : 'row'}>
+    <div className={['row', notes && 'multi', className].filter(Boolean).join(' ')}>
       <div className="k">{label}</div>
       {aside && <div className="row-aside">{aside}</div>}
       <div className="v">

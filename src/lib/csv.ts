@@ -91,10 +91,7 @@ function typeFromText(value: string): ItemType {
   if (/card|credit|debit|payment/.test(v)) return 'card';
   if (/bank/.test(v)) return 'bank';
   if (/passport|license|licence|identity|iddocument|^id$/.test(v)) return 'id';
-  if (/server|ssh|sftp|rdp|host/.test(v)) return 'server';
-  if (/seed|mnemonic|phrase|wallet/.test(v)) return 'phrase';
-  if (/recovery|backupcode|codes/.test(v)) return 'codes';
-  if (/api|token|credential|developer/.test(v)) return 'api';
+  if (/seed|mnemonic|phrase|wallet|recovery|backupcode|codes/.test(v)) return 'codes';
   if (/member|insurance|loyalty|policy|health/.test(v)) return 'member';
   if (/note/.test(v)) return 'note';
   return 'login';
@@ -231,6 +228,8 @@ export function readCsv(text: string, entries: VaultItem[], existingFolders: str
         else if (f.upper) v = v.toUpperCase();
         if (v) fields[f.k] = v;
       }
+      // a seed / mnemonic / phrase file becomes recovery codes of the phrase kind
+      if (type === 'codes' && !fields.codeKind) fields.codeKind = /seed|mnemonic|phrase|wallet/i.test(get('type')) ? 'Recovery phrase' : 'Backup codes';
       item.fields = fields;
     }
     const hasContent = [item.user, item.pass, item.notes, ...Object.values(item.fields ?? {}), ...custom.map(f => f.value)].some(Boolean);

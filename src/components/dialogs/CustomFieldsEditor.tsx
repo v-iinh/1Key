@@ -5,7 +5,7 @@ import { parseTotp, totpCode } from '../../lib/totp';
 import { IconButton } from '../common/Buttons';
 import { Icon, type IconName } from '../common/Icon';
 
-/** What "Add field" offers. Plain text and hidden text have no kind; the rest change how the value works. */
+/** What "Add a field" offers. Text has no kind (its lock button hides it); the rest change how the value works. */
 export interface KindOption {
   key: string;
   kind?: CustomKind;
@@ -18,10 +18,9 @@ export interface KindOption {
 }
 
 export const FIELD_OPTIONS: KindOption[] = [
-  { key: 'text', label: 'Text', icon: 'text', hint: 'Any value', defaultLabel: '' },
-  { key: 'hidden', hidden: true, label: 'Hidden text', icon: 'lock', hint: 'Shown as dots', defaultLabel: '' },
+  { key: 'text', label: 'Text', icon: 'text', hint: 'Any value; the lock hides it', defaultLabel: '' },
   { key: 'pin', kind: 'pin', hidden: true, label: 'PIN', icon: 'hash', hint: 'Digits only', defaultLabel: 'PIN' },
-  { key: 'question', kind: 'question', hidden: true, label: 'Security question', icon: 'question', hint: 'Question and answer', defaultLabel: 'Security question' },
+  { key: 'question', kind: 'question', hidden: true, label: 'Question', icon: 'question', hint: 'A question and its hidden answer', defaultLabel: 'Question' },
   { key: 'url', kind: 'url', label: 'Website', icon: 'globe', hint: 'With an Open button', defaultLabel: 'Website' },
   { key: 'expiry', kind: 'expiry', label: 'Expires', icon: 'calendar', hint: 'MM/YY, watched', defaultLabel: 'Expires' },
   { key: 'renews', kind: 'renews', label: 'Renews', icon: 'restore', hint: 'A date, can repeat', defaultLabel: 'Renews' },
@@ -32,7 +31,7 @@ export const FIELD_OPTIONS: KindOption[] = [
 const LEGACY_KINDS: Partial<Record<CustomKind, { label: string; icon: IconName }>> = { totp: { label: 'Two-factor code', icon: 'timer' } };
 
 /** The option key a field counts as (for ordering the tags by use). */
-export const fieldOptionKey = (f: CustomField) => f.kind ?? (f.hidden ? 'hidden' : 'text');
+export const fieldOptionKey = (f: CustomField) => f.kind ?? 'text'; // hidden or not, plain text is "Text"
 
 export const kindIcon = (f: CustomField): IconName =>
   FIELD_OPTIONS.find(o => o.key === fieldOptionKey(f))?.icon ?? (f.kind && LEGACY_KINDS[f.kind]?.icon) ?? 'text';

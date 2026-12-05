@@ -1,5 +1,5 @@
 import { createStore } from './createStore';
-import { CODES_LOW, expiryStatus, itemExpiry, purgeTime, recoveryCodeCounts, renewsSoon, TYPES, typeOf, type VaultItem } from './items';
+import { CODES_LOW, expiryStatus, isPhrase, itemExpiry, purgeTime, recoveryCodeCounts, renewsSoon, TYPES, typeOf, type VaultItem } from './items';
 import { plural } from './text';
 
 /**
@@ -55,7 +55,7 @@ export function vaultAlerts(entries: VaultItem[], trash: VaultItem[], now = Date
       });
     }
     // recovery codes running out
-    if (typeOf(item) === 'codes') {
+    if (typeOf(item) === 'codes' && !isPhrase(item)) {
       const { total, left } = recoveryCodeCounts(item);
       if (total && left <= CODES_LOW) {
         alerts.push({

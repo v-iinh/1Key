@@ -6,7 +6,7 @@ import { Button, IconButton } from '../common/Buttons';
 import { CardFace } from './CardFace';
 import { CustomFieldView } from './CustomFieldView';
 import { Field } from './Field';
-import { ApiEnvironment, IdFace, MemberFace, PhoneField, RecoveryCodes, RecoveryPhrase, ServerConnection } from './TypeLayouts';
+import { IdFace, MemberFace, PhoneField, RecoveryList } from './TypeLayouts';
 
 interface AccountBodyProps {
   item: VaultItem;
@@ -15,7 +15,8 @@ interface AccountBodyProps {
 }
 
 /** Fields that a type shows in its own layout instead of the plain grid. */
-const SHOWN_ELSEWHERE: Partial<Record<string, string[]>> = { codes: ['codes'], phrase: ['words'], api: ['env'], member: ['phone'] };
+/** (a recovery item's kind is already in the header: "Recovery phrase, 12 words") */
+const SHOWN_ELSEWHERE: Partial<Record<string, string[]>> = { codes: ['codes', 'codeKind'], member: ['phone'] };
 
 function TypeField({ item, f }: { item: VaultItem; f: FieldDef }) {
   return (
@@ -51,8 +52,7 @@ export function AccountBody({ item, peers }: AccountBodyProps) {
   const inTrash = !!item.deletedAt;
 
   const hasDetails = !!(item.user || item.pass) || filled.length > 0 || custom.length > 0 || !!notes
-    || (type === 'codes' && !!fieldValue(item, 'codes')) || (type === 'phrase' && !!fieldValue(item, 'words'))
-    || (type === 'api' && !!fieldValue(item, 'env')) || (type === 'member' && !!fieldValue(item, 'phone'));
+    || (type === 'codes' && !!fieldValue(item, 'codes')) || (type === 'member' && !!fieldValue(item, 'phone'));
 
   return (
     <>
@@ -63,16 +63,13 @@ export function AccountBody({ item, peers }: AccountBodyProps) {
       {type === 'card' && fieldValue(item, 'number') && <CardFace item={item} />}
       {type === 'id' && (fieldValue(item, 'number') || fieldValue(item, 'holder') || fieldValue(item, 'docType')) && <IdFace item={item} />}
       {type === 'member' && (fieldValue(item, 'number') || fieldValue(item, 'provider') || fieldValue(item, 'holder')) && <MemberFace item={item} />}
-      {type === 'api' && <ApiEnvironment item={item} />}
-      {type === 'server' && <ServerConnection item={item} />}
       {singles.length > 0 && (
         <div className="fgrid">
           {singles.map(f => <TypeField key={f.k} item={item} f={f} />)}
         </div>
       )}
       {multis.map(f => <TypeField key={f.k} item={item} f={f} />)}
-      {type === 'codes' && <RecoveryCodes item={item} />}
-      {type === 'phrase' && <RecoveryPhrase item={item} />}
+      {type === 'codes' && <RecoveryList item={item} />}
       {type === 'member' && fieldValue(item, 'phone') && <PhoneField label="Provider phone" value={fieldValue(item, 'phone')} />}
       {custom.map(f => <CustomFieldView key={f.id} field={f} />)}
       {notes && (type === 'note'
