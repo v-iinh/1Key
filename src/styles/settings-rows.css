@@ -6,7 +6,7 @@
    Used by Folder settings, Database, Item settings, Move to folder,
    Folders, Icon and color and Notifications.
    ===================================================================== */
-.glabel{margin:var(--s6) 0 var(--s2);padding:0 var(--s1);font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.glabel{margin:var(--s6) 0 var(--s2);font-size:var(--fs-xs);font-weight:var(--fw-ui);color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
 .db>.glabel:first-child,.db>div:first-child>.glabel:first-child{margin-top:var(--s1)}
 #folderPickSec.hidden+.glabel{margin-top:var(--s1)}
 .group,.flist,.nlist{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel);overflow:hidden}
