@@ -5,8 +5,8 @@
    ===================================================================== */
 .brand{gap:var(--s3)}
 .wordmark{font-weight:750;font-size:19px;letter-spacing:-.035em;line-height:1}
-.mark{width:30px;height:30px;flex:none;filter:drop-shadow(0 4px 12px rgba(255,190,0,.18))}
-.gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:calc(var(--s8) + env(safe-area-inset-top,0px)) var(--s5) calc(var(--s6) + env(safe-area-inset-bottom,0px));background:radial-gradient(1200px 600px at 50% -10%,rgba(255,198,0,.07),transparent 60%),var(--bg)}
+.mark{width:30px;height:30px;flex:none;filter:drop-shadow(0 4px 12px rgba(var(--accent-rgb),.18))}
+.gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:calc(var(--s8) + env(safe-area-inset-top,0px)) var(--s5) calc(var(--s6) + env(safe-area-inset-bottom,0px));background:radial-gradient(1200px 600px at 50% -10%,rgba(var(--accent-rgb),.07),transparent 60%),var(--bg)}
 .gate-main{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:stretch}
 .gatecard{width:100%;max-width:none;padding:var(--s8);border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 24px 64px rgba(0,0,0,.35)}
 .gatecard .brand{margin-bottom:var(--s8)}
@@ -45,14 +45,14 @@
 /* split sign-in: brand story on the left, the form on the right */
 .gate.split{flex-direction:row;align-items:stretch;justify-content:stretch;padding:0}
 .gate.split .gate-main{justify-content:center;margin:0 auto;padding:var(--s8) var(--s5)}
-.gate-hero{flex:1 1 52%;max-width:680px;display:flex;flex-direction:column;justify-content:space-between;gap:var(--s10);padding:var(--s10) var(--s12);border-right:1px solid var(--line);background:radial-gradient(900px 500px at 0% 0%,rgba(255,198,0,.10),transparent 60%),var(--side)}
+.gate-hero{flex:1 1 52%;max-width:680px;display:flex;flex-direction:column;justify-content:space-between;gap:var(--s10);padding:var(--s10) var(--s12);border-right:1px solid var(--line);background:radial-gradient(900px 500px at 0% 0%,rgba(var(--accent-rgb),.10),transparent 60%),var(--side)}
 .gate-hero .wordmark{font-size:22px}
 .gate-hero .mark{width:40px;height:40px}
 .hero-t h2{margin:0;max-width:16ch;font-size:44px;line-height:1.08;letter-spacing:-.035em;font-weight:var(--fw-title)}
 .hero-t p{margin:var(--s4) 0 0;max-width:40ch;color:var(--muted);font-size:var(--fs-lg);line-height:1.5}
 .feats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s5)}
 .feats li{display:flex;gap:var(--s4);align-items:flex-start}
-.feat-i{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(255,198,0,.12);color:var(--accent)}
+.feat-i{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(var(--accent-rgb),.12);color:var(--accent)}
 .feat-i svg{width:20px;height:20px}
 .feats b{display:block;font-weight:var(--fw-strong)}
 .feats li>span>span{display:block;margin-top:2px;color:var(--muted);font-size:var(--fs-sm);line-height:1.5;max-width:44ch}
@@ -70,7 +70,7 @@
 }
 /* app chrome uses the same mark + wordmark */
 .side .brand{padding:var(--s1) var(--s2) var(--s2)}
-.boot-mark{border-radius:0;overflow:visible;filter:drop-shadow(0 12px 32px rgba(255,190,0,.25))}
+.boot-mark{border-radius:0;overflow:visible;filter:drop-shadow(0 12px 32px rgba(var(--accent-rgb),.25))}
 .boot-mark::after{display:none}
 
 
@@ -90,7 +90,7 @@ body.tool-open .nav[aria-current="page"]:not(.active) svg{color:inherit}
 .gate-hero{min-width:0}
 @media (max-height:700px) and (max-width:960px){.gate,.gate.split{padding-top:calc(var(--s5) + env(safe-area-inset-top,0px));padding-bottom:calc(var(--s4) + env(safe-area-inset-bottom,0px))}.gatecard .brand{margin-bottom:var(--s5)}.legal{margin-top:var(--s3)}}
 .gate.split .gate-main{position:relative;isolation:isolate}
-.gate.split .gate-main::before{content:"";position:absolute;left:50%;top:50%;width:900px;height:700px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,198,0,.07),transparent);z-index:-1;pointer-events:none}
+.gate.split .gate-main::before{content:"";position:absolute;left:50%;top:50%;width:900px;height:700px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(var(--accent-rgb),.07),transparent);z-index:-1;pointer-events:none}
 
 /* desktop details sheet: pinned 12px from the top, right and bottom in every engine.
    Physical and logical properties are both set because browsers size <dialog> with either. */

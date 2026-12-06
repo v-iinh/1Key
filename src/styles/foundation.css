@@ -1,12 +1,17 @@
 /* Design tokens, base elements, buttons, fields, brand, entry screens and the loading screen.
    Files in src/styles are imported in order by index.css; later files deliberately override earlier ones. */
 :root{
-  --bg:#17181b; --side:#1e1f23; --panel:#212226; --raise:#2a2b30; --field:#18191c;
-  --line:#303137; --line-2:#3c3d44;
-  --ink:#ecedee; --muted:#9b9ca3; --faint:#6e7078;
-  --accent:#ffc600; --accent-ink:#1a1400; --danger:#ff6b5e;
+  /* dark, slightly cool greys; silver is the accent */
+  --bg:#0f1012; --side:#141518; --panel:#18191c; --raise:#212328; --field:#0c0d0f;
+  --line:#26282d; --line-2:#34373d;
+  --ink:#e7e9ec; --muted:#9a9fa7; --faint:#666b73;
+  --accent:#cfd4db; --accent-rgb:207,212,219; --accent-ink:#0e0f11; --danger:#f06a5d;
+  /* brushed silver for primary buttons and anything that should read as metal */
+  --silver:linear-gradient(180deg,#f2f4f6 0%,#cdd2d9 48%,#aeb4bd 100%);
   --r-lg:16px; --r-md:12px; --r-sm:8px;
-  --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* carved capitals for the wordmark and titles */
+  --display:"Cinzel","Trajan Pro",Georgia,serif;
   --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --ease:cubic-bezier(.2,.8,.2,1);
   /* spacing scale: every padding, margin and gap is a multiple of 4px */
@@ -57,11 +62,11 @@ label{display:block;font-weight:500;font-size:var(--fs-sm);color:var(--muted);ma
 input,textarea{width:100%;background:var(--field);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s3) var(--s3);font-size:var(--fs-input);transition:border-color .15s,box-shadow .15s}
 /* every hidden value (typed or shown) uses the same dots */
 input[type="password"],.val.pw{font-family:var(--mono);letter-spacing:var(--ls-secret);font-size:var(--fs-input)}
-input:focus,textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(255,198,0,.16)}
+input:focus,textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.16)}
 input::placeholder,textarea::placeholder{color:var(--faint)}
 .suggest-wrap{position:relative;background:var(--field);border-radius:var(--r-md)}
 .suggest-wrap input{position:relative;z-index:1;background:transparent}
-.suggest-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,198,0,.16)}
+.suggest-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.16)}
 .suggest-ghost{position:absolute;inset:0;z-index:2;overflow:hidden;display:flex;align-items:center;padding:0 calc(var(--s3) + 1px);color:transparent;font-size:var(--fs-input);white-space:pre;pointer-events:none}
 .suggest-ghost .suffix{color:var(--faint)}
 textarea{min-height:88px;resize:vertical}

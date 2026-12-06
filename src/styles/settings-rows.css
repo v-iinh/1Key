@@ -39,7 +39,7 @@
 .fitem>svg:first-child{flex:none;width:36px;height:36px;padding:9px;border-radius:10px;background:var(--raise);color:var(--muted)}
 .fitem:hover{background:var(--raise)}
 .fitem:hover>svg:first-child{background:var(--line-2)}
-.fitem[aria-current="true"]>svg:first-child,.fitem[aria-pressed="true"]>svg:first-child{background:rgba(255,198,0,.14);color:var(--accent)}
+.fitem[aria-current="true"]>svg:first-child,.fitem[aria-pressed="true"]>svg:first-child{background:rgba(var(--accent-rgb),.14);color:var(--accent)}
 .fitem[aria-current="true"]::after,.fitem[aria-pressed="true"]::after{content:"";width:16px;height:16px;flex:none;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
 .fitem .fi-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fitem .n{margin-left:auto;color:var(--faint);font-size:var(--fs-sm);font-weight:400;font-variant-numeric:tabular-nums}
@@ -95,5 +95,5 @@ input[type=password]::placeholder{font-family:var(--sans);letter-spacing:normal}
 .phrase{margin:0 0 var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-md);background:var(--field);border:1px solid var(--line);font:500 var(--fs-sm)/1.5 var(--mono);color:var(--ink);user-select:all}
 .fitem:disabled>svg:first-child{background:var(--raise)}
 #fmergeGo:not(:disabled){color:var(--accent)}
-#fmergeGo:not(:disabled)>svg:first-child{background:rgba(255,198,0,.14);color:var(--accent)}
+#fmergeGo:not(:disabled)>svg:first-child{background:rgba(var(--accent-rgb),.14);color:var(--accent)}
 #wipeText.match{border-color:var(--danger);box-shadow:0 0 0 3px rgba(255,107,94,.16)}
