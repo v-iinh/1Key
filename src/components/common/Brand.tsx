@@ -1,6 +1,6 @@
 /** The 1Key mark: the same image as the favicon. */
 export function Logo({ className = 'mark' }: { className?: string }) {
-  return <img className={className} src="/favicon.svg?v=9" alt="" aria-hidden="true" />;
+  return <img className={className} src="/favicon.svg?v=11" alt="" aria-hidden="true" />;
 }
 
 /** Mark + wordmark, as used in the sidebar, the phone header and the entry screens. */
