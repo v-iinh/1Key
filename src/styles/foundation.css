@@ -9,7 +9,10 @@
   /* solid light silver for primary actions */
   --silver:#e4e7eb;
   --r-lg:16px; --r-md:12px; --r-sm:8px;
-  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* IBM Plex Sans: angled letter endings echo the rune's chamfers; clean and easy to read */
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* Oxanium: chamfered capitals, for the 1Key wordmark beside the rune */
+  --brand:"Oxanium","IBM Plex Sans",system-ui,sans-serif;
   --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --ease:cubic-bezier(.2,.8,.2,1);
   /* spacing scale: every padding, margin and gap is a multiple of 4px */

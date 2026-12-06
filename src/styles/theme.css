@@ -1,13 +1,11 @@
 /* The 1Key theme: a dark, silver-accented interface that's clean and modern. The rune logo carries the
    brand character; everything else stays quiet and professional. Imported last, so it sets the final look. */
 
-/* ---------- type: Inter throughout, with tight, modern tracking on titles ---------- */
+/* ---------- type: IBM Plex Sans throughout; the wordmark is set in Oxanium to match the rune ---------- */
 :root{--fw-ui:500; --fw-strong:600; --fw-title:600}
-body{font-feature-settings:"cv11","ss01";letter-spacing:-.005em}
-.wordmark{font-weight:650;letter-spacing:-.02em}
-.boot-name{font-weight:650;letter-spacing:-.02em}
-.gatecard h1,.hero-t h2,.crumb h2,.dh h3{letter-spacing:-.02em}
-.hero-t h2{letter-spacing:-.03em;line-height:1.1}
+.wordmark,.boot-name{font-family:var(--brand);font-weight:700;letter-spacing:.01em}
+.gatecard h1,.hero-t h2,.crumb h2,.dh h3{font-weight:600;letter-spacing:-.015em}
+.hero-t h2{letter-spacing:-.025em;line-height:1.1}
 
 /* ---------- shape: modern rounded corners, a little tighter than default ---------- */
 :root{--r-lg:12px; --r-md:10px; --r-sm:8px}
